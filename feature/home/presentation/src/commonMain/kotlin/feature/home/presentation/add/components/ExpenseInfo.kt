@@ -32,7 +32,7 @@ import core.ui.MoneyTokens
 import moneymanagerkmp.composeapp.generated.resources.Res
 import moneymanagerkmp.composeapp.generated.resources.description
 import org.jetbrains.compose.resources.stringResource
-import toMoneyString
+import core.domain.util.toMoneyString
 
 /**
  * D3 Numpad Header:
@@ -50,7 +50,7 @@ fun ExpenseInfo(
     val groupColor = categoryUi?.colorArgb?.let { Color(it) }
         ?: CategoryList.getColorByTypeId(categoryUi?.typeId ?: 0L)
     val iconPainter = CategoryList.getCategoryIconById(categoryUi?.id?.toLong() ?: 0L)
-    val formattedAmount = cost.toMoneyString().removePrefix("$")
+    val formattedAmount = cost.toMoneyString()
 
     Row(
         modifier = modifier
@@ -124,15 +124,6 @@ fun ExpenseInfo(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
-                modifier = Modifier.padding(bottom = 3.dp),
-                text = "$",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = MoneyTheme.colors.muted,
-            )
             Text(
                 text = formattedAmount,
                 maxLines = 1,

@@ -1,6 +1,6 @@
 package feature.home.presentation
 
-import feature.home.presentation.model.ExpenseUi
+import core.presentation.model.ExpenseUi
 
 sealed interface HomeAction {
     data class OnDatePick(val year: Int? = null, val month: Int? = null) : HomeAction

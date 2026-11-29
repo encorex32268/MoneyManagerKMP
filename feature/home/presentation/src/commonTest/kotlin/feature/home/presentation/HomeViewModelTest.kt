@@ -5,7 +5,7 @@ import core.domain.model.Expense
 import core.domain.model.SpendingLimit
 import core.domain.model.Type
 import core.domain.repository.SpendingLimitRepository
-import core.presentation.date.toTimestamp
+import core.domain.date.toTimestamp
 import core.ui.limitsColor_0_50_Color
 import core.ui.limitsColor_100_Color
 import core.ui.limitsColor_50_70_Color
@@ -144,18 +144,48 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `OnSpendingLimitChange ignores non-numeric input`() = runTest {
+    fun `OnSpendingLimitChange ignores non-numeric input and resets to 0 when blank`() = runTest {
         val homeRepo = FakeHomeRepository()
         val limitRepo = FakeSpendingLimitRepository()
         val viewModel = HomeViewModel(homeRepo, limitRepo)
         val job = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
-        viewModel.onAction(HomeAction.OnSpendingLimitChange(""))
         viewModel.onAction(HomeAction.OnSpendingLimitChange("abc"))
         viewModel.onAction(HomeAction.OnSpendingLimitChange("12.5"))
 
         assertEquals(0, limitRepo.insertCount)
         assertEquals(0, limitRepo.updateCount)
+
+        viewModel.onAction(HomeAction.OnDatePick(year = 2025, month = 6))
+        viewModel.onAction(HomeAction.OnSpendingLimitChange("5000"))
+        assertEquals(5000L, viewModel.state.value.expenseLimit)
+
+        viewModel.onAction(HomeAction.OnSpendingLimitChange(""))
+        assertEquals(0L, viewModel.state.value.expenseLimit)
+        assertEquals(1, limitRepo.updateCount)
+
+        job.cancel()
+    }
+
+    @Test
+    fun `OnSpendingLimitChange targets newly selected month without overwriting previous month`() = runTest {
+        val homeRepo = FakeHomeRepository()
+        val limitRepo = FakeSpendingLimitRepository().apply {
+            limits.value = listOf(SpendingLimit(id = "may-limit", year = 2025, month = 5, limit = 8000L))
+        }
+        val viewModel = HomeViewModel(homeRepo, limitRepo)
+        val job = backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(HomeAction.OnDatePick(year = 2025, month = 5))
+        assertEquals(8000L, viewModel.state.value.expenseLimit)
+
+        viewModel.onAction(HomeAction.OnDatePick(year = 2025, month = 6))
+        viewModel.onAction(HomeAction.OnSpendingLimitChange("12000"))
+
+        val mayLimit = limitRepo.limits.value.first { it.year == 2025 && it.month == 5 }
+        val juneLimit = limitRepo.limits.value.first { it.year == 2025 && it.month == 6 }
+        assertEquals(8000L, mayLimit.limit)
+        assertEquals(12000L, juneLimit.limit)
 
         job.cancel()
     }

@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.presentation.AppTheme
+import core.ui.AppTheme
 import core.presentation.components.BudgetProgressRing
 import core.presentation.components.BudgetRingHeroCard
 import core.presentation.components.MoneyCard
@@ -26,7 +26,7 @@ import moneymanagerkmp.composeapp.generated.resources.home_remaining_budget
 import moneymanagerkmp.composeapp.generated.resources.total_expense
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import toMoneyString
+import core.domain.util.toMoneyString
 import kotlin.math.roundToInt
 
 @Composable
@@ -85,7 +85,7 @@ private fun AmountSummaryCardRail(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BudgetProgressRing(
-                progress = if (hasLimit) rawRatio.coerceIn(0f, 1f) else 0f,
+                progress = { if (hasLimit) rawRatio.coerceIn(0f, 1f) else 0f },
                 percentText = if (hasLimit) "${percentInt}%" else "—",
                 ringColor = ringColor,
                 trackColor = MoneyTheme.colors.surfaceAlt,

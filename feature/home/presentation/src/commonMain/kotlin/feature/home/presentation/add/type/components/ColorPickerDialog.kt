@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,7 +61,7 @@ fun ColorPickerDialog(
     name: String = "",
 ) {
     val controller = rememberColorPickerController()
-    var colorArgb by remember { mutableIntStateOf(currentColor) }
+    var colorArgb by remember { mutableStateOf<Int?>(currentColor) }
     var text by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -99,7 +98,7 @@ fun ColorPickerDialog(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .background(color = Color(colorArgb), shape = CircleShape)
+                            .background(color = Color(colorArgb ?: currentColor), shape = CircleShape)
                             .border(1.dp, MoneyTheme.colors.line, CircleShape)
                     )
                     Box(
@@ -145,7 +144,7 @@ fun ColorPickerDialog(
                             .size(44.dp)
                             .clip(RoundedCornerShape(13.dp))
                             .clickable {
-                                onDone(colorArgb, text)
+                                onDone(colorArgb ?: currentColor, text)
                                 onDismissRequest()
                             },
                         shape = RoundedCornerShape(13.dp),
@@ -168,9 +167,8 @@ fun ColorPickerDialog(
                         .padding(8.dp),
                     controller = controller,
                     onColorChanged = { colorEnvelope: ColorEnvelope ->
-                        val colorPicker = colorEnvelope.color.toArgb()
-                        if (colorPicker != -1) {
-                            colorArgb = colorPicker
+                        if (colorEnvelope.fromUser) {
+                            colorArgb = colorEnvelope.color.toArgb()
                         }
                     },
                 )
@@ -186,19 +184,26 @@ fun ColorPickerDialog(
                         val isSelected = presetArgb == colorArgb
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
-                                .then(
-                                    if (isSelected) {
-                                        Modifier.border(2.dp, MoneyTheme.colors.ink, CircleShape)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .padding(if (isSelected) 3.dp else 0.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(preset)
-                                .clickable { colorArgb = presetArgb }
-                        )
+                                .clickable { colorArgb = presetArgb },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .then(
+                                        if (isSelected) {
+                                            Modifier.border(2.dp, MoneyTheme.colors.ink, CircleShape)
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                                    .padding(if (isSelected) 3.dp else 0.dp)
+                                    .clip(CircleShape)
+                                    .background(preset)
+                            )
+                        }
                     }
                 }
 

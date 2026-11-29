@@ -9,6 +9,7 @@ kotlin {
                 implementation(projects.core.domain)
                 implementation(projects.feature.home.domain)
                 implementation(libs.compose.colorpicker)
+                implementation(libs.reorderable)
             }
         }
     }

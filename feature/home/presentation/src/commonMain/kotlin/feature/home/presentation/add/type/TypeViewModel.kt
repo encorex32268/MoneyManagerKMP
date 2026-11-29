@@ -1,6 +1,7 @@
 package feature.home.presentation.add.type
 
-import AppLogger
+import core.domain.DatabaseTransactionRunner
+import core.domain.util.AppLogger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import core.domain.mapper.toType
@@ -9,14 +10,14 @@ import core.domain.repository.ExpenseRepository
 import core.domain.repository.TypeRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class TypeViewModel(
     private val repository: TypeRepository,
-    private val expenseRepository: ExpenseRepository
+    private val expenseRepository: ExpenseRepository,
+    private val transactionRunner: DatabaseTransactionRunner
 ) : ViewModel() {
 
     val state: StateFlow<TypesState> = repository.getTypes()
@@ -79,11 +80,10 @@ class TypeViewModel(
 
     private fun onDelete(typeUi: TypeUi) {
         viewModelScope.launch {
-            repository.delete(typeUi.toType())
-            val expenses = expenseRepository
-                .getExpenseByTypeId(typeUi.typeIdTimestamp)
-                .first()
-            expenses.forEach { expenseRepository.delete(it) }
+            transactionRunner.runInTransaction {
+                repository.delete(typeUi.toType())
+                expenseRepository.deleteByTypeId(typeUi.typeIdTimestamp)
+            }
         }
     }
 

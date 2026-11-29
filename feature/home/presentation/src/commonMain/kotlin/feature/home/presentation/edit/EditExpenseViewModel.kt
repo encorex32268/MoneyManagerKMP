@@ -5,13 +5,14 @@ import androidx.lifecycle.viewModelScope
 import core.domain.model.Expense
 import core.domain.repository.ExpenseRepository
 import core.domain.repository.TypeRepository
-import feature.home.domain.mapper.toExpense
-import feature.home.domain.mapper.toExpenseUi
-import feature.home.presentation.model.ExpenseUi
+import core.presentation.mapper.toExpense
+import core.presentation.mapper.toExpenseUi
+import core.presentation.model.ExpenseUi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class EditExpenseViewModel(
-    private val expense: Expense,
+    private val expenseId: String,
     private val repository: ExpenseRepository,
     private val typeRepository: TypeRepository
 ): ViewModel() {
@@ -43,7 +44,7 @@ class EditExpenseViewModel(
     private val _uiEvent = Channel<EditExpenseUiEvent>()
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private var currentText = expense.content
+    private var currentText = ""
 
     fun onAction(event: EditExpenseAction){
         when(event){
@@ -55,29 +56,32 @@ class EditExpenseViewModel(
         }
     }
 
-    private fun initData(){
-        viewModelScope.launch {
-            val dbExpense = repository.getExpense(expense).firstOrNull() ?: return@launch
-            val types = typeRepository.getTypes().firstOrNull()?:emptyList()
-            var expenseUi = dbExpense.toExpenseUi()
-
-            //Find Background Color by TypeId
-            if (types.isNotEmpty()){
-                val currentType = types.find { it.typeIdTimestamp == dbExpense.typeId }
-                currentType?.let {
-                    expenseUi = expenseUi.copy(
-                        colorRGB = it.colorArgb
-                    )
-                }
+    private fun initData() {
+        combine(
+            repository.getExpenseById(expenseId),
+            typeRepository.getTypes(),
+        ) { dbExpense, types ->
+            if (dbExpense == null) {
+                _state.update { it.copy(currentExpenseUi = null) }
+                return@combine
             }
-            _state.update {
-                it.copy(
-                    currentExpenseUi = expenseUi
+            val currentType = types.find { it.typeIdTimestamp == dbExpense.typeId }
+            val mappedUi = dbExpense.toExpenseUi().let { ui ->
+                if (currentType != null) ui.copy(colorRGB = currentType.colorArgb) else ui
+            }
+            _state.update { currentState ->
+                val hasUnsavedNote = currentState.isShowSaveIcon && currentState.currentExpenseUi != null
+                val preservedContent = if (hasUnsavedNote) {
+                    currentState.currentExpenseUi.content
+                } else {
+                    currentText = dbExpense.content
+                    mappedUi.content
+                }
+                currentState.copy(
+                    currentExpenseUi = mappedUi.copy(content = preservedContent)
                 )
             }
-        }
-
-
+        }.launchIn(viewModelScope)
     }
 
     private fun onSaveClick() {
@@ -107,7 +111,7 @@ class EditExpenseViewModel(
             expenseUi = expenseUi,
             onUpdateDone = {
                 viewModelScope.launch {
-                    _uiEvent.send(EditExpenseUiEvent.OnGoAddScreen(expense))
+                    _uiEvent.send(EditExpenseUiEvent.OnGoAddScreen(expenseId))
                 }
             }
         )
@@ -115,8 +119,15 @@ class EditExpenseViewModel(
 
     private fun onBackClick() {
         val currentState = _state.value
+        val expenseUi = currentState.currentExpenseUi
+        if (expenseUi == null) {
+            viewModelScope.launch {
+                _uiEvent.send(EditExpenseUiEvent.OnBack)
+            }
+            return
+        }
         updateExpense(
-            expenseUi = currentState.currentExpenseUi,
+            expenseUi = expenseUi,
             onUpdateDone = {
                 viewModelScope.launch {
                     _uiEvent.send(EditExpenseUiEvent.OnBack)

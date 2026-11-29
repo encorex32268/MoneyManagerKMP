@@ -24,20 +24,16 @@ class HomeRepositoryImpl(
         val getTypeFlow = typeRepository.getTypes()
 
        return combine(getExpenseFlow , getTypeFlow ){ expenseList , typeList ->
-
-           val isShowType = typeList.filter { it.isShow }.map { it.typeIdTimestamp }
-
-           expenseList.filter {
-               it.typeId in isShowType
-           }.map { expense ->
-               val findType = typeList.find {
-                   it.typeIdTimestamp == expense.typeId
+           val typeByTimestamp = typeList.associateBy { it.typeIdTimestamp }
+           expenseList.mapNotNull { expense ->
+               val findType = typeByTimestamp[expense.typeId]
+               if (findType?.isShow == true) {
+                   expense.copy(type = findType)
+               } else {
+                   null
                }
-               expense.copy(
-                   type = findType
-               )
            }
-        }
+       }
 
     }
 

@@ -2,25 +2,16 @@ package feature.home.presentation.navigation
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
-import core.domain.mapper.toType
-import core.domain.mapper.toTypeUi
-import core.domain.model.Expense
-import core.domain.model.Type
 import core.presentation.navigation.NavigationLayoutType
-import feature.home.domain.navigation.ExpenseNavType
-import feature.home.domain.navigation.TypeNavType
 import feature.home.presentation.HomeScreenRoot
 import feature.home.presentation.add.AddScreenRoot
 import feature.home.presentation.add.type.TypesScreenRoot
 import feature.home.presentation.add.type.category.TypeCategoryEditScreenRoot
 import feature.home.presentation.edit.EditExpenseScreenRoot
-import kotlin.reflect.typeOf
-
 
 fun NavGraphBuilder.homeGraph(
     navController: NavHostController,
@@ -34,20 +25,15 @@ fun NavGraphBuilder.homeGraph(
             HomeScreenRoot(
                 onGotoAddScreen = {
                     navController.navigate(
-                        HomeRoutes.HomeAdd(
-                            expense = Expense(),
-                            isAddNew = true
-                        ),
+                        HomeRoutes.HomeAdd(expenseId = null),
                         navOptions = navOptions {
                             launchSingleTop = true
                         }
                     )
                 },
-                onGotoEditScreen = {
+                onGotoEditScreen = { expenseId ->
                     navController.navigate(
-                        HomeRoutes.HomeEdit(
-                            expense = it
-                        ),
+                        HomeRoutes.HomeEdit(expenseId = expenseId),
                         navOptions = navOptions {
                             launchSingleTop = true
                         }
@@ -56,15 +42,10 @@ fun NavGraphBuilder.homeGraph(
                 navigationLayoutType = navigationLayoutType
             )
         }
-        composable<HomeRoutes.HomeAdd>(
-            typeMap = mapOf(
-                typeOf<Expense>() to ExpenseNavType,
-                typeOf<Boolean>() to NavType.BoolType
-            )
-        ) {
+        composable<HomeRoutes.HomeAdd> {
             val homeAdd = it.toRoute<HomeRoutes.HomeAdd>()
             AddScreenRoot(
-                expense = if (homeAdd.isAddNew) null else homeAdd.expense,
+                expenseId = homeAdd.expenseId,
                 onGoBack = {
                     navController.navigateUp()
                 },
@@ -79,39 +60,28 @@ fun NavGraphBuilder.homeGraph(
                 navigationLayoutType = navigationLayoutType
             )
         }
-        composable<HomeRoutes.HomeEdit>(
-            typeMap = mapOf(
-                typeOf<Expense>() to ExpenseNavType
-            )
-        ) {
-            val expense = it.toRoute<HomeRoutes.HomeEdit>().expense
+        composable<HomeRoutes.HomeEdit> {
+            val expenseId = it.toRoute<HomeRoutes.HomeEdit>().expenseId
             EditExpenseScreenRoot(
-                expense = expense,
+                expenseId = expenseId,
                 onGoBack = {
                     navController.navigateUp()
                 },
-                onGotoAddScreen = { toAddExpense ->
+                onGotoAddScreen = { toAddExpenseId ->
                     navController.navigate(
-                        HomeRoutes.HomeAdd(
-                            expense = toAddExpense,
-                            isAddNew = false
-                        )
+                        HomeRoutes.HomeAdd(expenseId = toAddExpenseId)
                     )
                 }
             )
         }
-        composable<HomeRoutes.Types>(
-            typeMap = mapOf(
-                typeOf<Type>() to TypeNavType
-            )
-        ) {
+        composable<HomeRoutes.Types> {
             TypesScreenRoot(
                 onBack = {
                     navController.navigateUp()
                 },
-                navigateToTypeCategoryEdit = {
+                navigateToTypeCategoryEdit = { typeUi ->
                     navController.navigate(
-                        HomeRoutes.TypeCategoryEdit(it.toType()),
+                        HomeRoutes.TypeCategoryEdit(typeId = typeUi.id),
                         navOptions = navOptions {
                             launchSingleTop = true
                         }
@@ -119,21 +89,15 @@ fun NavGraphBuilder.homeGraph(
                 }
             )
         }
-
-        composable<HomeRoutes.TypeCategoryEdit>(
-            typeMap = mapOf(
-                typeOf<Type>() to TypeNavType
-            )
-        ) {
-            val typeUi = it.toRoute<HomeRoutes.TypeCategoryEdit>().type.toTypeUi()
+        composable<HomeRoutes.TypeCategoryEdit> {
+            val typeId = it.toRoute<HomeRoutes.TypeCategoryEdit>().typeId
             TypeCategoryEditScreenRoot(
-                typeUi = typeUi,
+                typeId = typeId,
                 onBack = {
                     navController.navigateUp()
                 },
                 navigationLayoutType = navigationLayoutType
             )
         }
-
     }
 }

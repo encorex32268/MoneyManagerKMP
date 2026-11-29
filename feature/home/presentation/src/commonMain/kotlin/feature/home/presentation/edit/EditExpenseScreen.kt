@@ -1,6 +1,5 @@
 @file:OptIn(
     ExperimentalResourceApi::class,
-    KoinExperimentalAPI::class,
     ExperimentalMaterial3Api::class,
     ExperimentalFoundationApi::class,
 )
@@ -73,7 +72,7 @@ import core.presentation.components.CircleIcon
 import core.presentation.components.DeleteDialog
 import core.presentation.components.MoneyCard
 import core.presentation.date.toDayOfWeekStringResource
-import core.presentation.date.toLocalDateTime
+import core.domain.date.toLocalDateTime
 import core.ui.MoneyTheme
 import core.ui.MoneyTokens
 import kotlinx.coroutines.launch
@@ -90,18 +89,17 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.parameter.parametersOf
-import toMoneyString
+import core.domain.util.toMoneyString
 
 @Composable
 fun EditExpenseScreenRoot(
-    expense: Expense,
+    expenseId: String,
     viewModel: EditExpenseViewModel = koinViewModel {
-        parametersOf(expense)
+        parametersOf(expenseId)
     },
     onGoBack: () -> Unit = {},
-    onGotoAddScreen: (Expense) -> Unit = {},
+    onGotoAddScreen: (String) -> Unit = {},
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -112,7 +110,7 @@ fun EditExpenseScreenRoot(
     ) {
         when (it) {
             EditExpenseUiEvent.OnBack -> onGoBack()
-            is EditExpenseUiEvent.OnGoAddScreen -> onGotoAddScreen(it.expense)
+            is EditExpenseUiEvent.OnGoAddScreen -> onGotoAddScreen(it.expenseId)
             EditExpenseUiEvent.HideKeyboard -> {
                 keyboardController?.hide()
                 focusManager.clearFocus()
@@ -269,15 +267,8 @@ private fun CostSection(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            modifier = Modifier.width(20.dp),
-            text = "$",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-            color = MoneyTheme.colors.muted,
-            textAlign = TextAlign.Center,
-        )
-        Text(
             modifier = Modifier.weight(1f),
-            text = cost.toMoneyString().removePrefix("$"),
+            text = cost.toMoneyString(),
             style = MaterialTheme.typography.titleLarge.copy(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -425,7 +416,7 @@ private fun ContentSection(
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
 private fun EditExpenseScreenPreview() {
-    app.presentation.AppTheme {
+    core.ui.AppTheme {
         EditExpenseScreen(state = EditExpenseState())
     }
 }

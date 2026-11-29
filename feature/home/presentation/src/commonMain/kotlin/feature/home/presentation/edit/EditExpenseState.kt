@@ -1,7 +1,7 @@
 package feature.home.presentation.edit
 
 
-import feature.home.presentation.model.ExpenseUi
+import core.presentation.model.ExpenseUi
 
 data class EditExpenseState(
     val currentExpenseUi: ExpenseUi?= null,

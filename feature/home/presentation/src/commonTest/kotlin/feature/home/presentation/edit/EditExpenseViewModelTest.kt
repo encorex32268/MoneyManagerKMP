@@ -34,6 +34,9 @@ private class FakeEditExpenseRepository : ExpenseRepository {
     override fun getExpense(expense: Expense): Flow<Expense?> =
         expenses.map { list -> list.find { it.id == expense.id } }
 
+    override fun getExpenseById(id: String): Flow<Expense?> =
+        expenses.map { list -> list.find { it.id == id } }
+
     override suspend fun delete(expense: Expense) {
         deleteCount++
         expenses.value = expenses.value.filterNot { it.id == expense.id }
@@ -82,7 +85,7 @@ class EditExpenseViewModelTest {
             types.value = listOf(Type(id = "t1", typeIdTimestamp = 100L, name = "Food", colorArgb = -12345, order = 0))
         }
 
-        val vm = EditExpenseViewModel(expense, expenseRepo, typeRepo)
+        val vm = EditExpenseViewModel(expense.id, expenseRepo, typeRepo)
         val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
 
         val ui = vm.state.value.currentExpenseUi
@@ -96,7 +99,7 @@ class EditExpenseViewModelTest {
     @Test
     fun `missing expense leaves currentExpenseUi null`() = runTest {
         val expense = Expense(id = "missing", categoryId = 1, typeId = 100L, description = "None")
-        val vm = EditExpenseViewModel(expense, FakeEditExpenseRepository(), FakeEditTypeRepository())
+        val vm = EditExpenseViewModel(expense.id, FakeEditExpenseRepository(), FakeEditTypeRepository())
         val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
 
         assertNull(vm.state.value.currentExpenseUi)
@@ -107,7 +110,7 @@ class EditExpenseViewModelTest {
     fun `OnContentChange toggles isShowSaveIcon and OnSaveClick persists only when changed`() = runTest {
         val expense = Expense(id = "e1", categoryId = 1, typeId = 100L, description = "Lunch", cost = 150L, content = "old")
         val expenseRepo = FakeEditExpenseRepository().apply { expenses.value = listOf(expense) }
-        val vm = EditExpenseViewModel(expense, expenseRepo, FakeEditTypeRepository())
+        val vm = EditExpenseViewModel(expense.id, expenseRepo, FakeEditTypeRepository())
         val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
 
         vm.onAction(EditExpenseAction.OnContentChange("new note 📝"))
@@ -136,7 +139,7 @@ class EditExpenseViewModelTest {
     fun `OnDelete deletes expense and emits OnBack`() = runTest {
         val expense = Expense(id = "e1", categoryId = 1, typeId = 100L, description = "Lunch", cost = 150L)
         val expenseRepo = FakeEditExpenseRepository().apply { expenses.value = listOf(expense) }
-        val vm = EditExpenseViewModel(expense, expenseRepo, FakeEditTypeRepository())
+        val vm = EditExpenseViewModel(expense.id, expenseRepo, FakeEditTypeRepository())
         val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
 
         vm.onAction(EditExpenseAction.OnDelete)
@@ -145,6 +148,33 @@ class EditExpenseViewModelTest {
         assertTrue(expenseRepo.expenses.value.isEmpty())
         assertEquals(EditExpenseUiEvent.OnBack, vm.uiEvent.first())
 
+        job.cancel()
+    }
+
+    @Test
+    fun `OnBackClick emits OnBack even when currentExpenseUi is null`() = runTest {
+        val missing = Expense(id = "missing", categoryId = 1, typeId = 100L, description = "None")
+        val vm = EditExpenseViewModel(missing.id, FakeEditExpenseRepository(), FakeEditTypeRepository())
+        val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
+
+        vm.onAction(EditExpenseAction.OnBackClick)
+
+        assertEquals(EditExpenseUiEvent.OnBack, vm.uiEvent.first())
+        job.cancel()
+    }
+
+    @Test
+    fun `continuous observation updates cost from DB while preserving unsaved note`() = runTest {
+        val expense = Expense(id = "e1", categoryId = 1, typeId = 100L, description = "Lunch", cost = 150L, content = "old")
+        val expenseRepo = FakeEditExpenseRepository().apply { expenses.value = listOf(expense) }
+        val vm = EditExpenseViewModel(expense.id, expenseRepo, FakeEditTypeRepository())
+        val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
+
+        vm.onAction(EditExpenseAction.OnContentChange("unsaved note"))
+        expenseRepo.expenses.value = listOf(expense.copy(cost = 300L))
+
+        assertEquals(300L, vm.state.value.currentExpenseUi?.cost)
+        assertEquals("unsaved note", vm.state.value.currentExpenseUi?.content)
         job.cancel()
     }
 }

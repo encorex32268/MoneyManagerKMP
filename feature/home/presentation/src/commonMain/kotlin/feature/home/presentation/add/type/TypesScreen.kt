@@ -1,4 +1,4 @@
-@file:OptIn(KoinExperimentalAPI::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package feature.home.presentation.add.type
 
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -48,14 +49,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import core.presentation.components.DeleteDialog
 import core.presentation.components.MoneyCard
-import core.presentation.date.DateConverter
+import core.domain.date.DateConverter
 import core.ui.MoneyTheme
 import core.ui.MoneyTokens
 import feature.home.presentation.add.type.components.ColorPickerDialog
 import moneymanagerkmp.composeapp.generated.resources.Res
 import moneymanagerkmp.composeapp.generated.resources.baseline_visibility_24
 import moneymanagerkmp.composeapp.generated.resources.baseline_visibility_off_24
-import moneymanagerkmp.composeapp.generated.resources.cd_add_expense
+import moneymanagerkmp.composeapp.generated.resources.cd_add_type
 import moneymanagerkmp.composeapp.generated.resources.cd_back
 import moneymanagerkmp.composeapp.generated.resources.cd_delete
 import moneymanagerkmp.composeapp.generated.resources.cd_edit
@@ -65,7 +66,6 @@ import moneymanagerkmp.composeapp.generated.resources.home_add_type_title
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
 @Composable
 fun TypesScreenRoot(
@@ -124,7 +124,7 @@ fun TypesScreen(
                     IconButton(onClick = { isShowColorPicker = true }) {
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = stringResource(Res.string.cd_add_expense),
+                            contentDescription = stringResource(Res.string.cd_add_type),
                         )
                     }
                 },
@@ -142,66 +142,60 @@ fun TypesScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (state.items.isNotEmpty()) {
-                item(key = "visible_types_card") {
+                itemsIndexed(
+                    items = state.items,
+                    key = { _, item -> item.id.ifEmpty { item.typeIdHex } },
+                    contentType = { _, _ -> "visible_type" },
+                ) { index, item ->
                     MoneyCard(
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                     ) {
-                        state.items.forEachIndexed { index, item ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { navigateToTypeCategoryEdit(item) }
-                                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { navigateToTypeCategoryEdit(item) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(
+                                enabled = index > 0,
+                                onClick = { onAction(TypeAction.OnMoveUp(item)) },
                             ) {
-                                IconButton(
-                                    enabled = index > 0,
-                                    onClick = { onAction(TypeAction.OnMoveUp(item)) },
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.KeyboardArrowUp,
-                                        contentDescription = stringResource(Res.string.cd_move_up),
-                                        tint = if (index > 0) MoneyTheme.colors.ink else MoneyTheme.colors.muted.copy(alpha = 0.25f),
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .background(
-                                            color = Color(item.colorArgb),
-                                            shape = CircleShape,
-                                        )
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowUp,
+                                    contentDescription = stringResource(Res.string.cd_move_up),
+                                    tint = if (index > 0) MoneyTheme.colors.ink else MoneyTheme.colors.muted.copy(alpha = 0.25f),
                                 )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    modifier = Modifier.weight(1f),
-                                    text = item.name,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MoneyTheme.colors.ink,
-                                )
-                                IconButton(onClick = { navigateToTypeCategoryEdit(item) }) {
-                                    Icon(
-                                        modifier = Modifier.size(20.dp),
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = stringResource(Res.string.cd_edit),
-                                        tint = MoneyTheme.colors.muted,
-                                    )
-                                }
-                                IconButton(onClick = { onAction(TypeAction.OnHide(item)) }) {
-                                    Icon(
-                                        modifier = Modifier.size(20.dp),
-                                        imageVector = vectorResource(Res.drawable.baseline_visibility_24),
-                                        contentDescription = stringResource(Res.string.cd_toggle_visibility),
-                                        tint = MoneyTheme.colors.muted,
-                                    )
-                                }
                             }
-                            if (index < state.items.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    thickness = 1.dp,
-                                    color = MoneyTheme.colors.line,
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .background(
+                                        color = Color(item.colorArgb),
+                                        shape = CircleShape,
+                                    )
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                modifier = Modifier.weight(1f),
+                                text = item.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MoneyTheme.colors.ink,
+                            )
+                            IconButton(onClick = { navigateToTypeCategoryEdit(item) }) {
+                                Icon(
+                                    modifier = Modifier.size(20.dp),
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = stringResource(Res.string.cd_edit),
+                                    tint = MoneyTheme.colors.muted,
+                                )
+                            }
+                            IconButton(onClick = { onAction(TypeAction.OnHide(item)) }) {
+                                Icon(
+                                    modifier = Modifier.size(20.dp),
+                                    imageVector = vectorResource(Res.drawable.baseline_visibility_24),
+                                    contentDescription = stringResource(Res.string.cd_toggle_visibility),
+                                    tint = MoneyTheme.colors.muted,
                                 )
                             }
                         }
@@ -210,26 +204,20 @@ fun TypesScreen(
             }
 
             if (state.itemsNotShowing.isNotEmpty()) {
-                item(key = "hidden_types_card") {
+                itemsIndexed(
+                    items = state.itemsNotShowing,
+                    key = { _, item -> "hidden_${item.id.ifEmpty { item.typeIdHex }}" },
+                    contentType = { _, _ -> "hidden_type" },
+                ) { _, item ->
                     MoneyCard(
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                     ) {
-                        state.itemsNotShowing.forEachIndexed { index, item ->
-                            OnHideTypeItem(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-                                item = item,
-                                onDelete = { onAction(TypeAction.OnDelete(it)) },
-                                onShow = { onAction(TypeAction.OnShow(it)) },
-                            )
-                            if (index < state.itemsNotShowing.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    thickness = 1.dp,
-                                    color = MoneyTheme.colors.line,
-                                )
-                            }
-                        }
+                        OnHideTypeItem(
+                            item = item,
+                            onDelete = { onAction(TypeAction.OnDelete(it)) },
+                            onShow = { onAction(TypeAction.OnShow(it)) },
+                        )
                     }
                 }
             }
@@ -265,7 +253,7 @@ fun TypesScreen(
                     )
                 }
             },
-            currentColor = currentType?.colorArgb ?: MoneyTokens.MacaronPresets.first().value.toInt(),
+            currentColor = currentType?.colorArgb ?: MoneyTokens.MacaronPresets.first().toArgb(),
             name = currentType?.name ?: "",
         )
     }
@@ -341,7 +329,7 @@ private fun OnHideTypeItem(
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
 private fun TypesScreenPreview() {
-    app.presentation.AppTheme {
+    core.ui.AppTheme {
         TypesScreen(state = TypesState())
     }
 }

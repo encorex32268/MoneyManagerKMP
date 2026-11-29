@@ -39,7 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import app.presentation.AppTheme
+import core.ui.AppTheme
 import core.presentation.components.BudgetWarningBar
 import core.ui.MoneyTheme
 import core.ui.MoneyTokens
@@ -53,7 +53,7 @@ import moneymanagerkmp.composeapp.generated.resources.home_spending_limit_set_hi
 import moneymanagerkmp.composeapp.generated.resources.save
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import toMoneyString
+import core.domain.util.toMoneyString
 import kotlin.math.roundToInt
 
 @Composable
@@ -112,8 +112,11 @@ fun SpendingLimitDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val currencySymbol = remember {
+                        0L.toMoneyString().takeWhile { !it.isDigit() }.trim().ifEmpty { "$" }
+                    }
                     Text(
-                        text = "$",
+                        text = currencySymbol,
                         style = MaterialTheme.typography.titleMedium,
                         color = MoneyTheme.colors.muted,
                     )
@@ -121,7 +124,7 @@ fun SpendingLimitDialog(
                         modifier = Modifier.weight(1f),
                         value = limitText,
                         onValueChange = { input ->
-                            limitText = input.filter { it.isDigit() }
+                            limitText = input.filter { it.isDigit() }.take(12)
                         },
                         maxLines = 1,
                         singleLine = true,

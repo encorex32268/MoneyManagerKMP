@@ -1,7 +1,5 @@
 package feature.home.presentation.navigation
 
-import core.domain.model.Expense
-import core.domain.model.Type
 import kotlinx.serialization.Serializable
 
 object HomeRoutes {
@@ -10,8 +8,7 @@ object HomeRoutes {
 
     @Serializable
     data class HomeAdd(
-        val expense: Expense,
-        val isAddNew: Boolean
+        val expenseId: String? = null
     )
 
     @Serializable
@@ -19,11 +16,11 @@ object HomeRoutes {
 
     @Serializable
     data class TypeCategoryEdit(
-        val type: Type
+        val typeId: String
     )
 
     @Serializable
     data class HomeEdit(
-        val expense: Expense
+        val expenseId: String
     )
 }

@@ -1,22 +1,23 @@
 package feature.home.presentation
 
-import AppLogger
+import core.domain.util.AppLogger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import core.domain.KeySettings
 import core.domain.model.SpendingLimit
 import core.domain.repository.SpendingLimitRepository
-import core.presentation.date.DateConverter
-import core.presentation.date.DateConverter.getNowDate
-import core.presentation.date.toDayString
+import core.domain.date.DateConverter
+import core.domain.date.DateConverter.getNowDate
+import core.domain.date.toDayString
 import core.presentation.model.MonthYear
-import feature.home.domain.mapper.toExpenseUi
+import core.presentation.mapper.toExpenseUi
 import feature.home.domain.repository.HomeRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -29,7 +30,6 @@ class HomeViewModel(
     private val keySettings: KeySettings? = null,
 ) : ViewModel() {
 
-    private var currentSpendingLimit: SpendingLimit? = null
     private val selectedMonthYear = MutableStateFlow(MonthYear())
     private val warningThresholds = combine(
         keySettings?.observeBudgetWarnMidPercent() ?: flowOf(KeySettings.DEFAULT_BUDGET_WARN_MID),
@@ -59,7 +59,6 @@ class HomeViewModel(
                 ),
                 warningThresholds,
             ) { spendingLimit, data, (warnMid, warnHigh) ->
-                currentSpendingLimit = spendingLimit
                 val expenseItems = data.filterNot { it.isIncome }
                 val totalExpense = expenseItems.sumOf { it.cost }
                 val dataGroup = expenseItems
@@ -119,17 +118,24 @@ class HomeViewModel(
             }
         }
 
-        val expenseLimit = expenseLimitText.toLongOrNull() ?: return
+        val expenseLimit = if (expenseLimitText.isBlank()) {
+            0L
+        } else {
+            expenseLimitText.toLongOrNull() ?: return
+        }
+        val nowDate = getNowDate()
+        val targetYear = selectedMonthYear.value.year ?: nowDate.year
+        val targetMonth = selectedMonthYear.value.month ?: nowDate.monthNumber
+
         viewModelScope.launch {
-            val existing = currentSpendingLimit
+            val existing = spendingLimitRepository
+                .getSpendingLimit(year = targetYear, month = targetMonth)
+                .firstOrNull()
             if (existing != null) {
                 spendingLimitRepository.update(
                     spendingLimit = existing.copy(limit = expenseLimit)
                 )
             } else {
-                val nowDate = getNowDate()
-                val targetYear = selectedMonthYear.value.year ?: nowDate.year
-                val targetMonth = selectedMonthYear.value.month ?: nowDate.monthNumber
                 spendingLimitRepository.insert(
                     SpendingLimit(
                         limit = expenseLimit,

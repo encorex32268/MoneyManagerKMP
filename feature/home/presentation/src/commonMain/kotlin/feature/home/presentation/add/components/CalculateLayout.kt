@@ -43,6 +43,9 @@ import core.ui.MoneyTheme
 import core.ui.MoneyTokens
 import feature.home.presentation.add.AddAction
 import feature.home.presentation.add.AddState
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import moneymanagerkmp.composeapp.generated.resources.Res
 import moneymanagerkmp.composeapp.generated.resources.baseline_done
 import moneymanagerkmp.composeapp.generated.resources.baseline_remove
@@ -53,7 +56,7 @@ import moneymanagerkmp.composeapp.generated.resources.dialog_ok_button
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import toDateString
+import core.domain.util.toDateString
 
 private val KeyGap = 9.dp
 private val KeyShape = RoundedCornerShape(MoneyTokens.KeyRadius)
@@ -69,7 +72,15 @@ fun CalculateLayout(
     numberButtonAspectRatio: Float = 1.25f,
     navigationLayoutType: NavigationLayoutType = NavigationLayoutType.BOTTOM_NAVIGATION,
 ) {
+    val initialSelectedMillis = if (state.year > 0 && state.monthNumber in 1..12 && state.dayOfMonth in 1..31) {
+        LocalDate(state.year, state.monthNumber, state.dayOfMonth)
+            .atStartOfDayIn(TimeZone.UTC)
+            .toEpochMilliseconds()
+    } else {
+        null
+    }
     val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initialSelectedMillis,
         initialDisplayMode = when (navigationLayoutType) {
             NavigationLayoutType.BOTTOM_NAVIGATION -> DisplayMode.Picker
             else -> DisplayMode.Input
@@ -82,10 +93,12 @@ fun CalculateLayout(
             onDismissRequest = { isShowDialog.value = false },
             confirmButton = {
                 TextButton(
+                    enabled = datePickerState.selectedDateMillis != null,
                     onClick = {
+                        val selectedMillis = datePickerState.selectedDateMillis ?: return@TextButton
                         onAction(
                             AddAction.OnSelectedDate(
-                                timestamp = datePickerState.selectedDateMillis ?: 0L
+                                timestamp = selectedMillis
                             )
                         )
                         isShowDialog.value = false

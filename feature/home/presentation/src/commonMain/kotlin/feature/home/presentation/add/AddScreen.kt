@@ -1,7 +1,6 @@
 @file:OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalResourceApi::class,
-    KoinExperimentalAPI::class,
 )
 
 package feature.home.presentation.add
@@ -29,7 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,14 +89,13 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AddScreenRoot(
-    expense: Expense? = null,
+    expenseId: String? = null,
     viewModel: AddViewModel = koinViewModel {
-        parametersOf(expense)
+        parametersOf(expenseId)
     },
     onGoBack: () -> Unit = {},
     onGoToCategoryEditClick: () -> Unit = {},
@@ -533,11 +531,11 @@ private fun ItemSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                itemsIndexed(
+                items(
                     items = categories,
-                    key = { index, categoryUi -> "${sectionKey}_${index}_${categoryUi.id}" },
-                    contentType = { _, _ -> "category_item" },
-                ) { _, categoryUi ->
+                    key = { categoryUi -> "${sectionKey}_${categoryUi.id}_${categoryUi.name}" },
+                    contentType = { "category_item" },
+                ) { categoryUi ->
                     val description = if (isRecently) {
                         categoryUi.name.ifEmpty {
                             CategoryList.getCategoryDescriptionById(categoryUi.id.toLong())
@@ -571,7 +569,7 @@ private fun ItemSection(
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
 private fun AddScreenPreview() {
-    app.presentation.AppTheme {
+    core.ui.AppTheme {
         AddScreen(
             state = AddState(isLoading = false),
             isDebug = true,

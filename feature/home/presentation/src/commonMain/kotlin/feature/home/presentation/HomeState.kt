@@ -1,20 +1,21 @@
 package feature.home.presentation
 
 import androidx.compose.ui.graphics.Color
+import core.domain.date.DateConverter
 import core.ui.MoneyTokens
 import core.ui.limitsColor_0_50_Color
 import core.ui.limitsColor_100_Color
 import core.ui.limitsColor_50_70_Color
-import feature.home.presentation.model.ExpenseUi
+import core.presentation.model.ExpenseUi
 
 data class HomeState(
     val totalExpense: Long = 0,
     val expenseLimit: Long = 0,
     val warnMidPercent: Int = MoneyTokens.DefaultWarnMidPercent,
     val warnHighPercent: Int = MoneyTokens.DefaultWarnHighPercent,
-    val nowDateYear: String = "",
-    val nowDateMonth: String = "",
-    val nowDateDayOfMonth: String = "",
+    val nowDateYear: String = DateConverter.getNowDate().year.toString(),
+    val nowDateMonth: String = DateConverter.getNowDate().monthNumber.toString(),
+    val nowDateDayOfMonth: String = DateConverter.getNowDate().dayOfMonth.toString(),
     val items: List<Pair<String, List<ExpenseUi>>> = emptyList(),
 ) {
     val limitOverColor: Color

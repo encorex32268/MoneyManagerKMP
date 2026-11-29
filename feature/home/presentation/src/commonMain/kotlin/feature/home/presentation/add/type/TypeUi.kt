@@ -1,6 +1,6 @@
 package feature.home.presentation.add.type
 
-import UUID
+import core.domain.util.UUID
 import core.presentation.model.CategoryUi
 
 data class TypeUi(

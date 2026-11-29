@@ -1,5 +1,6 @@
 package feature.home.presentation.add.type
 
+import core.domain.DatabaseTransactionRunner
 import core.domain.model.Category
 import core.domain.model.Expense
 import core.domain.model.Type
@@ -51,10 +52,21 @@ private class FakeTypeExpenseRepo : ExpenseRepository {
         expenses.map { list -> list.filter { it.typeId == typeId } }
     override fun getExpense(expense: Expense): Flow<Expense?> = expenses.map { it.firstOrNull() }
     override suspend fun delete(expense: Expense) { expenses.value = expenses.value.filterNot { it.id == expense.id } }
+    override suspend fun deleteByTypeId(typeId: Long) {
+        expenses.value = expenses.value.filterNot { it.typeId == typeId }
+    }
     override suspend fun update(expense: Expense) {}
     override suspend fun insert(expense: Expense) {}
     override fun getAll(): Flow<List<Expense>> = expenses
     override suspend fun restore(expenseList: List<Expense>) {}
+}
+
+private class FakeTransactionRunner : DatabaseTransactionRunner {
+    var transactionCount = 0
+    override suspend fun <T> runInTransaction(block: suspend () -> T): T {
+        transactionCount++
+        return block()
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -81,7 +93,7 @@ class TypeViewModelTest {
                 Type(id = "t3", typeIdTimestamp = 3L, name = "Hidden", colorArgb = -1, order = 0, isShow = false)
             )
         }
-        val vm = TypeViewModel(typeRepo, FakeTypeExpenseRepo())
+        val vm = TypeViewModel(typeRepo, FakeTypeExpenseRepo(), FakeTransactionRunner())
         val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
 
         assertEquals(listOf("t1", "t2"), vm.state.value.items.map { it.id })
@@ -98,7 +110,7 @@ class TypeViewModelTest {
                 Type(id = "t2", typeIdHex = "h2", typeIdTimestamp = 2L, name = "B", colorArgb = -1, order = 1, isShow = true)
             )
         }
-        val vm = TypeViewModel(typeRepo, FakeTypeExpenseRepo())
+        val vm = TypeViewModel(typeRepo, FakeTypeExpenseRepo(), FakeTransactionRunner())
         val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
 
         // Moving first item up is a no-op
@@ -117,7 +129,7 @@ class TypeViewModelTest {
     @Test
     fun `OnNew rejects empty name or zero colorArgb`() = runTest {
         val typeRepo = FakeTypeRepo()
-        val vm = TypeViewModel(typeRepo, FakeTypeExpenseRepo())
+        val vm = TypeViewModel(typeRepo, FakeTypeExpenseRepo(), FakeTransactionRunner())
 
         vm.onAction(TypeAction.OnNew(TypeUi(name = "", colorArgb = -1, typeIdTimestamp = 1L, isShow = true, order = 0)))
         vm.onAction(TypeAction.OnNew(TypeUi(name = "Valid", colorArgb = 0, typeIdTimestamp = 2L, isShow = true, order = 0)))
@@ -140,11 +152,13 @@ class TypeViewModelTest {
                 Expense(id = "e2", categoryId = 2, typeId = 200L, description = "Bus")
             )
         }
-        val vm = TypeViewModel(typeRepo, expenseRepo)
+        val txRunner = FakeTransactionRunner()
+        val vm = TypeViewModel(typeRepo, expenseRepo, txRunner)
         val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
 
         vm.onAction(TypeAction.OnDelete(vm.state.value.items.first()))
 
+        assertEquals(1, txRunner.transactionCount)
         assertEquals(0, typeRepo.types.value.size)
         assertEquals(listOf("e2"), expenseRepo.expenses.value.map { it.id })
 

@@ -1,4 +1,4 @@
-@file:OptIn(KoinExperimentalAPI::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package feature.home.presentation
 
@@ -37,13 +37,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import core.domain.model.Expense
 import core.presentation.components.DatePicker
 import core.presentation.components.MoneyEmptyState
-import app.presentation.AppTheme
+import core.ui.AppTheme
 import core.presentation.navigation.NavigationLayoutType
 import core.ui.MoneyTheme
 import core.ui.MoneyTokens
-import feature.home.domain.mapper.toExpense
+import core.presentation.mapper.toExpense
 import feature.home.presentation.components.AmountTextLayout
-import feature.home.presentation.components.ExpenseItem
+import core.presentation.components.ExpenseItem
 import feature.home.presentation.components.SpendingLimitDialog
 import moneymanagerkmp.composeapp.generated.resources.Res
 import moneymanagerkmp.composeapp.generated.resources.baseline_receipt_24_outline
@@ -54,13 +54,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
 @Composable
 fun HomeScreenRoot(
     viewModel: HomeViewModel = koinViewModel(),
     onGotoAddScreen: () -> Unit = {},
-    onGotoEditScreen: (Expense) -> Unit = {},
+    onGotoEditScreen: (String) -> Unit = {},
     navigationLayoutType: NavigationLayoutType = NavigationLayoutType.BOTTOM_NAVIGATION,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -74,7 +73,7 @@ fun HomeScreenRoot(
             when (event) {
                 HomeAction.OnGotoAddScreen -> onGotoAddScreen()
                 is HomeAction.OnGotoEditScreen -> {
-                    onGotoEditScreen(event.expenseUi.toExpense())
+                    onGotoEditScreen(event.expenseUi.id)
                 }
                 HomeAction.OnExpenseLimitClick -> {
                     isShowExpenseLimitDialog = true

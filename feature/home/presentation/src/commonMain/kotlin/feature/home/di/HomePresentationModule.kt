@@ -1,15 +1,12 @@
 package feature.home.di
 
-import core.domain.model.Expense
 import feature.home.presentation.HomeViewModel
 import feature.home.presentation.add.AddViewModel
-import feature.home.presentation.add.type.TypeUi
 import feature.home.presentation.add.type.TypeViewModel
 import feature.home.presentation.add.type.category.TypeCategoryEditViewModel
 import feature.home.presentation.edit.EditExpenseViewModel
-import org.koin.compose.viewmodel.dsl.viewModel
-import org.koin.compose.viewmodel.dsl.viewModelOf
-import org.koin.core.parameter.parametersOf
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val homePresentationModule = module {
@@ -20,24 +17,24 @@ val homePresentationModule = module {
             keySettings = get(),
         )
     }
-    viewModel { (expense: Expense) ->
+    viewModel { params ->
         AddViewModel(
-            expense = expense,
+            expenseId = params.getOrNull(),
             repository = get(),
             typeRepository = get()
         )
     }
-    viewModel { (expense: Expense) ->
+    viewModel { (expenseId: String) ->
         EditExpenseViewModel(
-            expense = get { parametersOf(expense) },
+            expenseId = expenseId,
             repository = get(),
             typeRepository = get()
         )
     }
     viewModelOf(::TypeViewModel)
-    viewModel { (typeUi: TypeUi) ->
+    viewModel { (typeId: String) ->
         TypeCategoryEditViewModel(
-            typeUi = get { parametersOf(typeUi) },
+            typeId = typeId,
             repository = get()
         )
     }

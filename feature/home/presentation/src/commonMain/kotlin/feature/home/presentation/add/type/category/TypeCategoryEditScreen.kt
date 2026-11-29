@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,10 +59,8 @@ import feature.home.presentation.add.components.CategoryItem
 import feature.home.presentation.add.type.TypeUi
 import feature.home.presentation.add.type.category.components.CategoryAddDialog
 import feature.home.presentation.add.type.components.ColorPickerDialog
-import feature.home.presentation.reorderable.ReorderableItem
-import feature.home.presentation.reorderable.detectReorderAfterLongPress
-import feature.home.presentation.reorderable.rememberReorderableLazyGridState
-import feature.home.presentation.reorderable.reorderable
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import kotlinx.coroutines.launch
 import moneymanagerkmp.composeapp.generated.resources.Res
 import moneymanagerkmp.composeapp.generated.resources.cd_back
@@ -73,14 +72,14 @@ import moneymanagerkmp.composeapp.generated.resources.type_edit_icon_library
 import moneymanagerkmp.composeapp.generated.resources.type_edit_item_count
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
 fun TypeCategoryEditScreenRoot(
-    typeUi: TypeUi,
-    viewModel: TypeCategoryEditViewModel = koinInject {
-        parametersOf(typeUi)
+    typeId: String,
+    viewModel: TypeCategoryEditViewModel = koinViewModel {
+        parametersOf(typeId)
     },
     onBack: () -> Unit = {},
     navigationLayoutType: NavigationLayoutType = NavigationLayoutType.BOTTOM_NAVIGATION,
@@ -102,16 +101,12 @@ fun TypeCategoryEditScreenRoot(
             }
         }
     }
-    Scaffold(
-        containerColor = MoneyTheme.colors.bg,
-        snackbarHost = { SnackbarHost(hostState) },
-    ) {
-        TypeCategoryEditScreen(
-            state = state,
-            onAction = viewModel::onAction,
-            navigationLayoutType = navigationLayoutType,
-        )
-    }
+    TypeCategoryEditScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        navigationLayoutType = navigationLayoutType,
+        snackbarHostState = hostState,
+    )
 }
 
 @Composable
@@ -119,16 +114,16 @@ fun TypeCategoryEditScreen(
     state: TypeCategoryEditState,
     onAction: (TypeCategoryEditAction) -> Unit = {},
     navigationLayoutType: NavigationLayoutType = NavigationLayoutType.BOTTOM_NAVIGATION,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var currentCategoryUi by remember { mutableStateOf<CategoryUi?>(null) }
     var isShowColorPicker by remember { mutableStateOf(false) }
     var isShowAddDialog by remember { mutableStateOf(false) }
 
-    val reorderState = rememberReorderableLazyGridState(
-        onMove = { from, to ->
-            onAction(TypeCategoryEditAction.OnItemMove(from, to))
-        }
-    )
+    val lazyGridState = rememberLazyGridState()
+    val reorderState = rememberReorderableLazyGridState(lazyGridState) { from, to ->
+        onAction(TypeCategoryEditAction.OnItemMove(from.index, to.index))
+    }
     val gridCells = remember(navigationLayoutType) {
         when (navigationLayoutType) {
             NavigationLayoutType.BOTTOM_NAVIGATION -> 4
@@ -138,6 +133,7 @@ fun TypeCategoryEditScreen(
 
     Scaffold(
         containerColor = MoneyTheme.colors.bg,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -232,32 +228,32 @@ fun TypeCategoryEditScreen(
 
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(gridCells),
-                        state = reorderState.gridState,
+                        state = lazyGridState,
                         contentPadding = PaddingValues(top = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
-                            .reorderable(reorderState),
+                            .weight(1f),
                     ) {
                         items(
                             items = state.typeUi.categories,
                             key = { it.uuid },
                         ) { item ->
                             ReorderableItem(
-                                modifier = Modifier.detectReorderAfterLongPress(reorderState),
-                                reorderableState = reorderState,
+                                state = reorderState,
                                 key = item.uuid,
                             ) { isDragging ->
-                                CategoryItem(
-                                    categoryUi = item.copy(colorArgb = state.typeUi.colorArgb),
-                                    isClicked = isDragging,
-                                    isNeedDeleteIcon = true,
-                                    onDeleteClick = {
-                                        onAction(TypeCategoryEditAction.OnItemRemove(item))
-                                    },
-                                )
+                                Box(modifier = Modifier.longPressDraggableHandle()) {
+                                    CategoryItem(
+                                        categoryUi = item.copy(colorArgb = state.typeUi.colorArgb),
+                                        isClicked = isDragging,
+                                        isNeedDeleteIcon = true,
+                                        onDeleteClick = {
+                                            onAction(TypeCategoryEditAction.OnItemRemove(item))
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -371,7 +367,7 @@ private fun ItemsSection(
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
 private fun TypeCategoryEditScreenPreview() {
-    app.presentation.AppTheme {
+    core.ui.AppTheme {
         TypeCategoryEditScreen(
             state = TypeCategoryEditState(
                 typeUi = TypeUi(
