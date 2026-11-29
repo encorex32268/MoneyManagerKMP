@@ -3,8 +3,8 @@ package feature.chart.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import core.domain.repository.SpendingLimitRepository
-import core.presentation.date.DateConverter
-import core.presentation.date.DateConverter.getNowDate
+import core.domain.date.DateConverter
+import core.domain.date.DateConverter.getNowDate
 import core.presentation.model.MonthYear
 import feature.chart.domain.repository.ChartRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi

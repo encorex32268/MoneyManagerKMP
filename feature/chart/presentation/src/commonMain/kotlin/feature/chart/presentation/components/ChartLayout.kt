@@ -40,12 +40,12 @@ import androidx.compose.ui.unit.sp
 import core.domain.model.chart.Chart
 import core.ui.MoneyTheme
 import feature.chart.presentation.ChartState
-import format
+import core.domain.util.format
 import moneymanagerkmp.composeapp.generated.resources.Res
 import moneymanagerkmp.composeapp.generated.resources.chart_monthly_total
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.stringResource
-import toMoneyString
+import core.domain.util.toMoneyString
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -137,7 +137,7 @@ fun ChartLayout(
                     animateFloatAsState(
                         targetValue = if (selectedIndex == index) 1f else 0f,
                         animationSpec = tween(durationMillis = 220),
-                    ).value
+                    )
                 }
 
                 Canvas(
@@ -191,7 +191,7 @@ fun ChartLayout(
                     val gapDegree = if (slices.size > 1) 2.5f else 0f
 
                     slices.forEachIndexed { index, slice ->
-                        val selectionFraction = selectedScaleAnimations[index]
+                        val selectionFraction = selectedScaleAnimations[index].value
                         val strokeWidth = baseStrokePx + selectedExtraPx * selectionFraction
                         val sweep = (slice.sweepAngle - gapDegree).coerceAtLeast(0f) * chartProgress.value
 

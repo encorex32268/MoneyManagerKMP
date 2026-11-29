@@ -1,7 +1,6 @@
 @file:OptIn(
     ExperimentalResourceApi::class,
     ExperimentalFoundationApi::class,
-    KoinExperimentalAPI::class,
 )
 
 package feature.chart.presentation
@@ -43,12 +42,11 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
 @Composable
 fun ChartScreenRoot(
     viewModel: ChartViewModel = koinViewModel(),
-    onGotoDetail: (List<Expense>, Type) -> Unit = { _, _ -> },
+    onGotoDetail: (typeId: Long, year: Int, month: Int) -> Unit = { _, _, _ -> },
     navigationLayoutType: NavigationLayoutType = NavigationLayoutType.BOTTOM_NAVIGATION,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -56,7 +54,11 @@ fun ChartScreenRoot(
         state = state,
         onAction = { event ->
             when (event) {
-                is ChartAction.OnGotoDetail -> onGotoDetail(event.expenses, event.type)
+                is ChartAction.OnGotoDetail -> {
+                    val year = state.nowDateYear.toIntOrNull() ?: 0
+                    val month = state.nowDateMonth.toIntOrNull() ?: 0
+                    onGotoDetail(event.typeId, year, month)
+                }
                 else -> Unit
             }
             viewModel.onAction(event)
@@ -130,8 +132,7 @@ fun ChartScreen(
                                 onItemClick = {
                                     onAction(
                                         ChartAction.OnGotoDetail(
-                                            expenses = it.items,
-                                            type = it.type,
+                                            typeId = it.type.typeIdTimestamp,
                                         )
                                     )
                                 },
@@ -171,8 +172,7 @@ fun ChartScreen(
                                 onItemClick = {
                                     onAction(
                                         ChartAction.OnGotoDetail(
-                                            expenses = it.items,
-                                            type = it.type,
+                                            typeId = it.type.typeIdTimestamp,
                                         )
                                     )
                                 },
@@ -208,7 +208,7 @@ internal fun ChartScreenPreview() {
         items = listOf(sampleExpense),
     )
 
-    app.presentation.AppTheme {
+    core.ui.AppTheme {
         ChartScreen(
             state = ChartState(
                 items = listOf(sampleChart),
@@ -225,7 +225,7 @@ internal fun ChartScreenPreview() {
 @Preview
 @Composable
 internal fun ChartScreenEmptyPreview() {
-    app.presentation.AppTheme {
+    core.ui.AppTheme {
         ChartScreen(
             state = ChartState(
                 items = emptyList(),

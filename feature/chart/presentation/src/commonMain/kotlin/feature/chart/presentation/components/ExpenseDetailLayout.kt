@@ -30,9 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import core.domain.model.chart.Chart
 import core.ui.MoneyTheme
-import format
+import core.domain.util.format
 import org.jetbrains.compose.resources.ExperimentalResourceApi
-import toMoneyString
+import core.domain.util.toMoneyString
 
 /**
  * D3 Category Breakdown List inside MoneyCard.

@@ -1,6 +1,5 @@
 @file:OptIn(
     ExperimentalResourceApi::class,
-    KoinExperimentalAPI::class,
     ExperimentalMaterial3Api::class,
 )
 
@@ -19,9 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,24 +47,24 @@ import core.domain.model.Type
 import core.presentation.components.MoneyCard
 import core.ui.MoneyTheme
 import core.ui.MoneyTokens
-import feature.home.domain.mapper.toExpenseUi
-import feature.home.presentation.components.ExpenseItem
+import core.presentation.mapper.toExpenseUi
+import core.presentation.components.ExpenseItem
 import moneymanagerkmp.composeapp.generated.resources.Res
 import moneymanagerkmp.composeapp.generated.resources.cd_back
 import moneymanagerkmp.composeapp.generated.resources.chart_group_total
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.parameter.parametersOf
-import toMoneyString
+import core.domain.util.toMoneyString
 
 @Composable
 fun DetailScreenRoot(
-    items: List<Expense> = emptyList(),
-    type: Type,
+    typeId: Long,
+    year: Int,
+    month: Int,
     viewModel: DetailViewModel = koinViewModel {
-        parametersOf(items, type)
+        parametersOf(typeId, year, month)
     },
     onBack: () -> Unit = {},
 ) {
@@ -121,42 +120,50 @@ fun DetailScreen(
             )
         },
     ) { paddingValues ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = MoneyTokens.ScreenHorizontalPadding, vertical = 8.dp),
+                .padding(paddingValues),
+            contentPadding = PaddingValues(
+                horizontal = MoneyTokens.ScreenHorizontalPadding,
+                vertical = 8.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MoneyCard(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(18.dp),
-            ) {
-                Row(
+            item(key = "detail_total_card") {
+                MoneyCard(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
+                    contentPadding = PaddingValues(18.dp),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.chart_group_total),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MoneyTheme.colors.muted,
-                    )
-                    Text(
-                        text = state.total.toMoneyString(),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        ),
-                        color = MoneyTheme.colors.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.chart_group_total),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MoneyTheme.colors.muted,
+                        )
+                        Text(
+                            text = state.total.toMoneyString(),
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            ),
+                            color = MoneyTheme.colors.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 
-            state.items.forEach { pair ->
+            items(
+                items = state.items,
+                key = { pair -> pair.first },
+                contentType = { "expense_day_group" },
+            ) { pair ->
                 val expenses = remember(pair.second, state.type) {
                     pair.second.map { expense ->
                         expense.toExpenseUi().copy(
@@ -172,7 +179,9 @@ fun DetailScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            item(key = "detail_bottom_spacer") {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 }
@@ -180,7 +189,7 @@ fun DetailScreen(
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
 private fun DetailScreenPreview() {
-    app.presentation.AppTheme {
+    core.ui.AppTheme {
         DetailScreen(
             state = DetailState(
                 total = 1500L,

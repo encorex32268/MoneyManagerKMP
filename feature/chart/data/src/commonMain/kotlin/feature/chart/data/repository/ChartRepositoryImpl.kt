@@ -23,23 +23,22 @@ class ChartRepositoryImpl(
         val getTypeFlow = typeRepository.getTypes()
 
         return combine(getExpenseFlow , getTypeFlow ){ expenseList , typeList ->
-            val showTypes = typeList.filter { it.isShow }
-            val chartItems = mutableListOf<core.domain.model.chart.Chart>()
-            showTypes.forEach { type ->
-               val expenses = expenseList.filter {
-                   type.typeIdTimestamp == it.typeId && !it.isIncome
-               }
-               if (expenses.isNotEmpty()){
-                   chartItems.add(
-                       core.domain.model.chart.Chart(
-                           type = type,
-                           items = expenses
-                       )
-                   )
-               }
-            }
-            chartItems
-
+            val expensesByTypeId = expenseList
+                .filter { !it.isIncome }
+                .groupBy { it.typeId }
+            typeList
+                .filter { it.isShow }
+                .mapNotNull { type ->
+                    val expenses = expensesByTypeId[type.typeIdTimestamp]
+                    if (!expenses.isNullOrEmpty()) {
+                        core.domain.model.chart.Chart(
+                            type = type,
+                            items = expenses
+                        )
+                    } else {
+                        null
+                    }
+                }
         }
 
     }

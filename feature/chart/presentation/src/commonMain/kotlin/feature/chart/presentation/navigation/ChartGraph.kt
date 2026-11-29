@@ -6,14 +6,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import core.presentation.navigation.NavigationLayoutType
 import feature.chart.presentation.ChartScreenRoot
 import feature.chart.presentation.chartdetail.DetailScreenRoot
-import core.domain.model.Expense
-import core.domain.model.Type
-import core.presentation.navigation.NavigationLayoutType
-import feature.home.domain.navigation.ExpenseListNavType
-import feature.home.domain.navigation.TypeNavType
-import kotlin.reflect.typeOf
 
 fun NavGraphBuilder.chartGraph(
     navController: NavHostController,
@@ -25,11 +20,12 @@ fun NavGraphBuilder.chartGraph(
     ) {
         composable(ChartRoutes.CHART) {
             ChartScreenRoot(
-                onGotoDetail = { items, type ->
+                onGotoDetail = { typeId, year, month ->
                     navController.navigate(
                         ChartRoutes.ChartDetail(
-                            items = items,
-                            type = type
+                            typeId = typeId,
+                            year = year,
+                            month = month,
                         ),
                         navOptions = navOptions {
                             launchSingleTop = true
@@ -39,21 +35,16 @@ fun NavGraphBuilder.chartGraph(
                 navigationLayoutType = navigationLayoutType
             )
         }
-        composable<ChartRoutes.ChartDetail>(
-            typeMap = mapOf(
-                typeOf<List<Expense>>() to ExpenseListNavType,
-                typeOf<Type>() to TypeNavType
-            )
-        ) {
+        composable<ChartRoutes.ChartDetail> {
             val chartDetail = it.toRoute<ChartRoutes.ChartDetail>()
             DetailScreenRoot(
-                items = chartDetail.items,
-                type = chartDetail.type,
+                typeId = chartDetail.typeId,
+                year = chartDetail.year,
+                month = chartDetail.month,
                 onBack = {
                     navController.navigateUp()
                 }
             )
         }
-
     }
 }
