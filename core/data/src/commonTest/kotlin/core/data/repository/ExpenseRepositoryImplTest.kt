@@ -18,8 +18,16 @@ private class FakeExpenseDao : ExpenseDao {
     override fun getExpenseByTime(startTimeOfMonth: Long, endTimeOfMonth: Long): Flow<List<ExpenseRoomEntity>> =
         items.map { list -> list.filter { it.timestamp in startTimeOfMonth..endTimeOfMonth } }
 
-    override fun getNonZeroCategoryExpensesDesc(): Flow<List<ExpenseRoomEntity>> =
-        items.map { list -> list.filter { it.categoryId != 0 }.sortedByDescending { it.timestamp } }
+    override fun getRecentDistinctExpenses(limit: Int): Flow<List<ExpenseRoomEntity>> =
+        items.map { list ->
+            list.filter { it.categoryId != 0 }
+                .sortedByDescending { it.timestamp }
+                .distinctBy { it.description }
+                .take(limit)
+        }
+
+    override fun getAllNonIncomeFlow(): Flow<List<ExpenseRoomEntity>> =
+        items.map { list -> list.filter { !it.isIncome } }
 
     override fun getExpenseByTypeId(typeId: Long): Flow<List<ExpenseRoomEntity>> =
         items.map { list -> list.filter { it.typeId == typeId } }
@@ -42,6 +50,10 @@ private class FakeExpenseDao : ExpenseDao {
 
     override suspend fun deleteById(id: String) {
         items.update { list -> list.filterNot { it.id == id } }
+    }
+
+    override suspend fun deleteByTypeId(typeId: Long) {
+        items.update { list -> list.filterNot { it.typeId == typeId } }
     }
 }
 
@@ -77,7 +89,7 @@ class ExpenseRepositoryImplTest {
     }
 
     @Test
-    fun restore_skipsExistingTimestamps_andInsertsNewOnes() = runTest {
+    fun restore_skipsExistingIds_andPreservesSameDayExpensesWithDistinctIds() = runTest {
         val dao = FakeExpenseDao()
         val repo = ExpenseRepositoryImpl(dao)
 
@@ -85,13 +97,15 @@ class ExpenseRepositoryImplTest {
 
         repo.restore(
             listOf(
-                Expense(id = "dup", categoryId = 1, typeId = 1L, description = "Lunch Dup", timestamp = 1000L),
+                Expense(id = "existing", categoryId = 1, typeId = 1L, description = "Lunch Dup", timestamp = 1000L),
+                Expense(id = "same-day-2", categoryId = 1, typeId = 1L, description = "Coffee", timestamp = 1000L),
                 Expense(id = "new1", categoryId = 2, typeId = 1L, description = "Dinner", timestamp = 2000L)
             )
         )
 
         val all = repo.getAll().first()
-        assertEquals(2, all.size)
-        assertEquals(setOf("existing", "new1"), all.map { it.id }.toSet())
+        assertEquals(3, all.size)
+        assertEquals(setOf("existing", "same-day-2", "new1"), all.map { it.id }.toSet())
+        assertEquals("Lunch", all.first { it.id == "existing" }.description)
     }
 }

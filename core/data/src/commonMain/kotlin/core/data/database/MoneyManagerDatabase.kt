@@ -19,7 +19,7 @@ import core.data.database.entity.TypeRoomEntity
         CategoryRoomEntity::class,
         SpendingLimitRoomEntity::class
     ],
-    version = 1
+    version = 2
 )
 @ConstructedBy(MoneyManagerDatabaseConstructor::class)
 abstract class MoneyManagerDatabase : RoomDatabase() {

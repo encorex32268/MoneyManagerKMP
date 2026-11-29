@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 private class FakeTypeDao : TypeDao {
     private val types = MutableStateFlow<List<TypeRoomEntity>>(emptyList())
     private val categories = MutableStateFlow<List<CategoryRoomEntity>>(emptyList())
+    var upsertTypeCount = 0
 
     override fun getTypes(): Flow<List<TypeWithCategories>> =
         types.map { typeList ->
@@ -38,6 +39,7 @@ private class FakeTypeDao : TypeDao {
         }
 
     override suspend fun upsertType(type: TypeRoomEntity) {
+        upsertTypeCount++
         types.update { list -> list.filterNot { it.id == type.id } + type }
     }
 
@@ -117,5 +119,36 @@ class TypeRepositoryImplTest {
         val result = repo.getTypes().first()
         assertEquals(1, result.size)
         assertEquals(listOf("Meal", "Snack"), result.first().categories.map { it.name })
+    }
+
+    @Test
+    fun restore_skipsUnchangedTypes_andDeduplicatesCategoriesById() = runTest {
+        val dao = FakeTypeDao()
+        val repo = TypeRepositoryImpl(dao)
+
+        val existingCat = Category(id = 1, name = "Meal", order = 0, typeId = 10010L)
+        val existingType = Type(
+            id = "t1",
+            typeIdTimestamp = 10010L,
+            name = "Food",
+            colorArgb = -1,
+            order = 0,
+            categories = listOf(existingCat)
+        )
+        repo.insert(existingType)
+        dao.upsertTypeCount = 0
+
+        // Restoring an identical type with a different category name but same id=1 should be skipped
+        repo.restore(
+            listOf(
+                existingType.copy(
+                    categories = listOf(Category(id = 1, name = "MealRenamed", order = 5, typeId = 10010L))
+                )
+            )
+        )
+
+        assertEquals(0, dao.upsertTypeCount)
+        val result = repo.getTypes().first()
+        assertEquals(listOf("Meal"), result.first().categories.map { it.name })
     }
 }

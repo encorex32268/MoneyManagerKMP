@@ -4,11 +4,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import core.data.DataStoreKeySettings
 import core.data.database.MoneyManagerDatabase
+import core.data.database.RoomTransactionRunner
 import core.data.database.buildMoneyManagerDatabase
 import core.data.datastore.DataStoreFactory
 import core.data.repository.ExpenseRepositoryImpl
 import core.data.repository.SpendingLimitRepositoryImpl
 import core.data.repository.TypeRepositoryImpl
+import core.domain.DatabaseTransactionRunner
 import core.domain.KeySettings
 import core.domain.repository.ExpenseRepository
 import core.domain.repository.SpendingLimitRepository
@@ -29,6 +31,7 @@ val coreDataModule = module {
     single { get<MoneyManagerDatabase>().expenseDao() }
     single { get<MoneyManagerDatabase>().typeDao() }
     single { get<MoneyManagerDatabase>().spendingLimitDao() }
+    single<DatabaseTransactionRunner> { RoomTransactionRunner(get()) }
 
     single<DataStore<Preferences>> {
         get<DataStoreFactory>().create()

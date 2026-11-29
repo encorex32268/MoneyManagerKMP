@@ -1,12 +1,16 @@
 package core.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import core.domain.KeySettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 class DataStoreKeySettings(
@@ -19,10 +23,19 @@ class DataStoreKeySettings(
         val BUDGET_WARN_HIGH_KEY = intPreferencesKey(KeySettings.BUDGET_WARN_HIGH)
     }
 
-    override fun observeDarkLightMode(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[DARK_THEME_KEY] ?: false
+    private fun safePreferences(): Flow<Preferences> =
+        dataStore.data.catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
         }
+
+    override fun observeDarkLightMode(): Flow<Boolean> {
+        return safePreferences()
+            .map { preferences -> preferences[DARK_THEME_KEY] ?: false }
+            .distinctUntilChanged()
     }
 
     override suspend fun setDarkLightMode(isDark: Boolean) {
@@ -32,9 +45,9 @@ class DataStoreKeySettings(
     }
 
     override fun observeBudgetWarnMidPercent(): Flow<Int> {
-        return dataStore.data.map { preferences ->
-            preferences[BUDGET_WARN_MID_KEY] ?: KeySettings.DEFAULT_BUDGET_WARN_MID
-        }
+        return safePreferences()
+            .map { preferences -> preferences[BUDGET_WARN_MID_KEY] ?: KeySettings.DEFAULT_BUDGET_WARN_MID }
+            .distinctUntilChanged()
     }
 
     override suspend fun setBudgetWarnMidPercent(percent: Int) {
@@ -44,9 +57,9 @@ class DataStoreKeySettings(
     }
 
     override fun observeBudgetWarnHighPercent(): Flow<Int> {
-        return dataStore.data.map { preferences ->
-            preferences[BUDGET_WARN_HIGH_KEY] ?: KeySettings.DEFAULT_BUDGET_WARN_HIGH
-        }
+        return safePreferences()
+            .map { preferences -> preferences[BUDGET_WARN_HIGH_KEY] ?: KeySettings.DEFAULT_BUDGET_WARN_HIGH }
+            .distinctUntilChanged()
     }
 
     override suspend fun setBudgetWarnHighPercent(percent: Int) {

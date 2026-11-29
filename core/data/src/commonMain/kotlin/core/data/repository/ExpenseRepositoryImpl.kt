@@ -25,10 +25,14 @@ class ExpenseRepositoryImpl(
     }
 
     override fun getRecentlyExpenses(): Flow<List<Expense>> {
-        return expenseDao.getNonZeroCategoryExpensesDesc().map { list ->
+        return expenseDao.getRecentDistinctExpenses().map { list ->
             list.map { it.toExpense() }
-                .distinctBy { it.description }
-                .take(8)
+        }
+    }
+
+    override fun getAllNonIncome(): Flow<List<Expense>> {
+        return expenseDao.getAllNonIncomeFlow().map { list ->
+            list.map { it.toExpense() }
         }
     }
 
@@ -39,13 +43,21 @@ class ExpenseRepositoryImpl(
     }
 
     override fun getExpense(expense: Expense): Flow<Expense?> {
-        return expenseDao.getExpenseById(expense.id).map { entity ->
+        return getExpenseById(expense.id)
+    }
+
+    override fun getExpenseById(id: String): Flow<Expense?> {
+        return expenseDao.getExpenseById(id).map { entity ->
             entity?.toExpense()
         }
     }
 
     override suspend fun delete(expense: Expense) {
         expenseDao.deleteById(expense.id)
+    }
+
+    override suspend fun deleteByTypeId(typeId: Long) {
+        expenseDao.deleteByTypeId(typeId)
     }
 
     override suspend fun update(expense: Expense) {
@@ -63,8 +75,8 @@ class ExpenseRepositoryImpl(
     }
 
     override suspend fun restore(expenseList: List<Expense>) {
-        val dbTimestamps = expenseDao.getAllOnce().map { it.timestamp.toString() }.toSet()
-        val restoreExpenses = expenseList.filterNot { it.timestamp.toString() in dbTimestamps }
+        val dbIds = expenseDao.getAllOnce().map { it.id }.toSet()
+        val restoreExpenses = expenseList.filterNot { it.id in dbIds }
         if (restoreExpenses.isNotEmpty()) {
             expenseDao.upsertAll(restoreExpenses.map { it.toRoomEntity() })
         }

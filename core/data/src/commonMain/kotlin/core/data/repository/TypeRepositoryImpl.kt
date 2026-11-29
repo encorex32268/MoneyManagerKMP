@@ -1,6 +1,6 @@
 package core.data.repository
 
-import AppLogger
+import core.domain.util.AppLogger
 import core.data.database.dao.TypeDao
 import core.data.database.mapper.toRoomTypeAndCategories
 import core.data.database.mapper.toType
@@ -41,28 +41,28 @@ class TypeRepositoryImpl(
 
     override suspend fun restore(types: List<Type>) {
         val dbTypes = typeDao.getTypesOnce().map { it.toType() }
-        val restoreTimestamps = types.map { it.typeIdTimestamp }.toSet()
+        val restoreByTimestamp = types.associateBy { it.typeIdTimestamp }
         val dbTimestamps = dbTypes.map { it.typeIdTimestamp }.toSet()
 
-        val existsTypes = dbTypes.map { type ->
-            if (type.typeIdTimestamp in restoreTimestamps) {
-                val restoreType = types.find { it.typeIdTimestamp == type.typeIdTimestamp }
-                AppLogger.d("TypeRepository Restore", "RestoreType: $restoreType")
-                val dbTypeCategories = type.categories
-                val restoreCategories = restoreType?.categories ?: emptyList()
-                type.copy(
-                    categories = (dbTypeCategories + restoreCategories).distinct()
-                )
+        val updatedTypes = dbTypes.mapNotNull { type ->
+            val restoreType = restoreByTimestamp[type.typeIdTimestamp] ?: return@mapNotNull null
+            AppLogger.d("TypeRepository Restore", "RestoreType: $restoreType")
+            val dbTypeCategories = type.categories
+            val mergedCategories = (dbTypeCategories + restoreType.categories).distinctBy { it.id }
+            if (mergedCategories == dbTypeCategories) {
+                null
             } else {
-                type
+                type.copy(categories = mergedCategories)
             }
         }
 
         val notExistsTypes = types.filterNot { it.typeIdTimestamp in dbTimestamps }
-        val finalTypes = existsTypes + notExistsTypes
+        val finalTypes = updatedTypes + notExistsTypes
 
-        typeDao.upsertAllTypesWithCategories(
-            finalTypes.map { it.toRoomTypeAndCategories() }
-        )
+        if (finalTypes.isNotEmpty()) {
+            typeDao.upsertAllTypesWithCategories(
+                finalTypes.map { it.toRoomTypeAndCategories() }
+            )
+        }
     }
 }

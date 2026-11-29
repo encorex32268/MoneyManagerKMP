@@ -1,9 +1,17 @@
 package core.data.database.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "expenses")
+@Entity(
+    tableName = "expenses",
+    indices = [
+        Index(value = ["timestamp"]),
+        Index(value = ["categoryId", "timestamp"]),
+        Index(value = ["typeId"])
+    ]
+)
 data class ExpenseRoomEntity(
     @PrimaryKey
     val id: String,

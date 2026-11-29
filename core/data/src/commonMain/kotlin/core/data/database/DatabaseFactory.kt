@@ -11,6 +11,7 @@ expect class DatabaseFactory {
 
 fun buildMoneyManagerDatabase(factory: DatabaseFactory): MoneyManagerDatabase {
     return factory.create()
+        .addMigrations(MIGRATION_1_2)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

@@ -1,6 +1,6 @@
 package core.data.repository
 
-import AppLogger
+import core.domain.util.AppLogger
 import core.data.database.dao.SpendingLimitDao
 import core.data.database.mapper.toRoomEntity
 import core.data.database.mapper.toSpendingLimit

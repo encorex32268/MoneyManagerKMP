@@ -1,15 +1,19 @@
 package core.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import core.domain.KeySettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -55,5 +59,42 @@ class DataStoreKeySettingsTest {
 
         assertEquals(40, settings.observeBudgetWarnMidPercent().first())
         assertEquals(80, settings.observeBudgetWarnHighPercent().first())
+    }
+
+    @Test
+    fun `emits defaults on IOException and rethrows non-IOException`() = runTest {
+        val ioFailingStore = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("disk read error") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                emptyPreferences()
+        }
+        val ioSettings = DataStoreKeySettings(ioFailingStore)
+        assertFalse(ioSettings.observeDarkLightMode().first())
+        assertEquals(KeySettings.DEFAULT_BUDGET_WARN_MID, ioSettings.observeBudgetWarnMidPercent().first())
+        assertEquals(KeySettings.DEFAULT_BUDGET_WARN_HIGH, ioSettings.observeBudgetWarnHighPercent().first())
+
+        val illegalStateStore = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IllegalStateException("unexpected") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                emptyPreferences()
+        }
+        val failingSettings = DataStoreKeySettings(illegalStateStore)
+        assertFailsWith<IllegalStateException> {
+            failingSettings.observeDarkLightMode().first()
+        }
+    }
+
+    @Test
+    fun `observeDarkLightMode deduplicates consecutive identical emissions`() = runTest {
+        val duplicateStore = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow {
+                emit(emptyPreferences())
+                emit(emptyPreferences())
+            }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                emptyPreferences()
+        }
+        val settings = DataStoreKeySettings(duplicateStore)
+        assertEquals(listOf(false), settings.observeDarkLightMode().toList())
     }
 }

@@ -7,7 +7,13 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
-@Entity(tableName = "types")
+@Entity(
+    tableName = "types",
+    indices = [
+        Index(value = ["order"]),
+        Index(value = ["typeIdTimestamp"])
+    ]
+)
 data class TypeRoomEntity(
     @PrimaryKey
     val id: String,
