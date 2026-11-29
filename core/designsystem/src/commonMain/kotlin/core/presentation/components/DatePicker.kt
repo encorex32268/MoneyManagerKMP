@@ -22,7 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.presentation.AppTheme
+import core.ui.AppTheme
 import core.domain.util.zeroStringDisplay
 import core.ui.MoneyTheme
 import core.ui.MoneyTokens
@@ -65,7 +65,7 @@ fun DatePicker(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 IconButton(
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(48.dp),
                     onClick = {
                         if (month - 1 <= 0) {
                             onDateChange(year - 1, 12)
@@ -92,7 +92,7 @@ fun DatePicker(
                 )
 
                 IconButton(
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(48.dp),
                     onClick = {
                         if (month + 1 >= 13) {
                             onDateChange(year + 1, 1)

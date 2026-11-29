@@ -2,6 +2,7 @@ package core.ui
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -19,37 +20,44 @@ private const val TABULAR_NUMS = "tnum"
 
 @Composable
 fun getTypography(): Typography {
-    val appFontFamily = FontFamily(
-        fonts = listOf(
-            Font(
-                resource = Res.font.plus_jakarta_sans_regular,
-                weight = FontWeight.Normal,
-                style = FontStyle.Normal,
-            ),
-            Font(
-                resource = Res.font.plus_jakarta_sans_medium,
-                weight = FontWeight.Medium,
-                style = FontStyle.Normal,
-            ),
-            Font(
-                resource = Res.font.plus_jakarta_sans_semibold,
-                weight = FontWeight.SemiBold,
-                style = FontStyle.Normal,
-            ),
-            Font(
-                resource = Res.font.plus_jakarta_sans_bold,
-                weight = FontWeight.Bold,
-                style = FontStyle.Normal,
-            ),
-            Font(
-                resource = Res.font.plus_jakarta_sans_extrabold,
-                weight = FontWeight.ExtraBold,
-                style = FontStyle.Normal,
-            ),
-        )
+    val regularFont = Font(
+        resource = Res.font.plus_jakarta_sans_regular,
+        weight = FontWeight.Normal,
+        style = FontStyle.Normal,
+    )
+    val mediumFont = Font(
+        resource = Res.font.plus_jakarta_sans_medium,
+        weight = FontWeight.Medium,
+        style = FontStyle.Normal,
+    )
+    val semiBoldFont = Font(
+        resource = Res.font.plus_jakarta_sans_semibold,
+        weight = FontWeight.SemiBold,
+        style = FontStyle.Normal,
+    )
+    val boldFont = Font(
+        resource = Res.font.plus_jakarta_sans_bold,
+        weight = FontWeight.Bold,
+        style = FontStyle.Normal,
+    )
+    val extraBoldFont = Font(
+        resource = Res.font.plus_jakarta_sans_extrabold,
+        weight = FontWeight.ExtraBold,
+        style = FontStyle.Normal,
     )
 
-    return Typography(
+    return remember(regularFont, mediumFont, semiBoldFont, boldFont, extraBoldFont) {
+        val appFontFamily = FontFamily(
+            fonts = listOf(
+                regularFont,
+                mediumFont,
+                semiBoldFont,
+                boldFont,
+                extraBoldFont,
+            )
+        )
+
+        Typography(
         // Hero Total: 33sp ExtraBold (lh 1.15)
         displaySmall = TextStyle(
             fontFamily = appFontFamily,
@@ -175,5 +183,6 @@ fun getTypography(): Typography {
             lineHeight = 15.sp,
             fontFeatureSettings = TABULAR_NUMS,
         ),
-    )
+        )
+    }
 }

@@ -15,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import app.presentation.AppTheme
+import core.ui.AppTheme
 import core.ui.MoneyTheme
 import core.ui.MoneyTokens
 import moneymanagerkmp.composeapp.generated.resources.Res

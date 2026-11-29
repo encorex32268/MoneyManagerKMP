@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.presentation.AppTheme
+import core.ui.AppTheme
 import core.ui.MoneyTheme
 import core.ui.MoneyTokens
 import moneymanagerkmp.composeapp.generated.resources.Res
@@ -43,7 +43,7 @@ import moneymanagerkmp.composeapp.generated.resources.home_no_budget_limit
 import moneymanagerkmp.composeapp.generated.resources.home_remaining_budget
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import toMoneyString
+import core.domain.util.toMoneyString
 import kotlin.math.roundToInt
 
 /**
@@ -128,7 +128,7 @@ fun BudgetRingHeroCard(
             }
 
             BudgetProgressRing(
-                progress = if (hasLimit) animatedSweep.value else 0f,
+                progress = { if (hasLimit) animatedSweep.value else 0f },
                 percentText = if (hasLimit) "${percentInt}%" else "—",
                 ringColor = resolvedRingColor,
                 trackColor = MoneyTheme.colors.surfaceAlt,
@@ -139,7 +139,7 @@ fun BudgetRingHeroCard(
 
 @Composable
 fun BudgetProgressRing(
-    progress: Float,
+    progress: () -> Float,
     percentText: String,
     ringColor: Color,
     trackColor: Color,
@@ -164,11 +164,12 @@ fun BudgetProgressRing(
                 size = arcSize,
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
             )
-            if (progress > 0f) {
+            val currentProgress = progress()
+            if (currentProgress > 0f) {
                 drawArc(
                     color = ringColor,
                     startAngle = -90f,
-                    sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                    sweepAngle = 360f * currentProgress.coerceIn(0f, 1f),
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,

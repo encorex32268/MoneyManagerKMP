@@ -1,4 +1,4 @@
-package app.presentation
+package core.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

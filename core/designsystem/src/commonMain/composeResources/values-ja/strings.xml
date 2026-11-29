@@ -46,6 +46,7 @@
     <string name="backup_error_csv_data_empty">インポートされたファイルにデータが含まれていません</string>
     <string name="backup_error_restore_exception">インポート中にエラーが発生しました</string>
     <string name="backup_error_json_parse">分析中にエラーが発生しました</string>
+    <string name="backup_error_save_failed">バックアップファイルの保存に失敗しました</string>
 
 
     <string name="backup_backup">バックアップ</string>
@@ -76,6 +77,8 @@
     <string name="type_edit_item_count">%1$d 件</string>
     <string name="analytics_title">トレンド分析</string>
     <string name="analytics_daily_avg">平均 %1$s</string>
+    <string name="analytics_filter_all">すべて</string>
+    <string name="cd_add_type">グループを追加</string>
     <string name="chart_monthly_total">今月の合計</string>
     <string name="chart_group_total">グループ合計</string>
     <string name="add_expense_title">支出を追加</string>

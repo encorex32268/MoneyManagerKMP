@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.presentation.AppTheme
+import core.ui.AppTheme
 import core.ui.MoneyTheme
 import core.ui.MoneyTokens
 import moneymanagerkmp.composeapp.generated.resources.Res
@@ -91,18 +91,25 @@ fun CategoryIconTile(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(20.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(MoneyTheme.colors.surfaceAlt)
                         .clickable(onClick = onDeleteClick),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.TopEnd,
                 ) {
-                    Icon(
-                        modifier = Modifier.size(12.dp),
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(Res.string.cd_delete),
-                        tint = MoneyTheme.colors.muted,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(MoneyTheme.colors.surfaceAlt),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(12.dp),
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(Res.string.cd_delete),
+                            tint = MoneyTheme.colors.muted,
+                        )
+                    }
                 }
             }
         }
