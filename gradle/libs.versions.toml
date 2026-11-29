@@ -13,7 +13,6 @@ compose-plugin = "1.10.0"
 compose-material3 = "1.9.0"
 compose-material-icons = "1.7.3"
 
-junit = "4.13.2"
 kotlin = "2.3.0"
 ksp = "2.3.4"
 room = "2.7.2"
@@ -24,9 +23,7 @@ kotlinxSerializationJson = "1.8.1"
 #KotlinDateTime
 kotlinxDateTime = "0.6.2"
 #Koin
-koin = "3.5.6"
-koinCompose = "1.1.5"
-koinComposeViewModel = "1.2.0-Beta4"
+koin = "4.0.4"
 
 #Navigation
 navigationCompose = "2.9.1"
@@ -35,23 +32,19 @@ navigationCompose = "2.9.1"
 uriKmpVersion = "0.0.18"
 lifecycleViewmodelCompose = "2.9.6"
 
-jetbrainsKotlinJvm = "1.9.0"
 #ColorPicker
 colorpicker = "1.1.2"
 #DataStore
 datastore = "1.1.1"
 #Splash
 core-splashscreen = "1.0.1"
-#Konfig
-konfig = "0.15.1"
 #Csv
 csv = "0.12"
 #FileKit
 filekit = "0.8.1"
 
 material3WindowSizeClassMultiplatform = "0.5.0"
-coreKtx = "1.16.0"
-composeCharts = "0.1.10"
+reorderable = "2.4.3"
 
 
 [libraries]
@@ -60,8 +53,6 @@ android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", ver
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
 jetbrains-compose-gradlePlugin = { group = "org.jetbrains.compose", name = "compose-gradle-plugin", version.ref = "compose-plugin" }
-buildkonfig-gradlePlugin = { group = "com.codingfeline.buildkonfig", name = "buildkonfig-gradle-plugin", version.ref = "konfig" }
-buildkonfig-compiler = { group = "com.codingfeline.buildkonfig", name = "buildkonfig-compiler", version.ref = "konfig" }
 ksp-gradlePlugin = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 androidx-room-gradle-plugin = { module = "androidx.room:room-gradle-plugin", version.ref = "room" }
 
@@ -92,11 +83,10 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 kotlin-date-time = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDateTime" }
-koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
-koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koinCompose" }
-koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koinComposeViewModel" }
+koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
+koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
 
 androidx-navigation = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 uri-kmp = { module = "com.eygraber:uri-kmp", version.ref = "uriKmpVersion" }
@@ -110,9 +100,8 @@ filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "file
 filekit-compose = { module = "io.github.vinceglb:filekit-compose", version.ref = "filekit" }
 
 material3-windowsizeclass-multiplatform = { group = "dev.chrisbanes.material3", name = "material3-window-size-class-multiplatform", version.ref = "material3WindowSizeClassMultiplatform" }
-androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-customview-poolingcontainer = { module = "androidx.customview:customview-poolingcontainer", version = "1.1.0" }
-compose-charts = { module = "io.github.ehsannarmani:compose-charts", version.ref = "composeCharts" }
+reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 
 
 [bundles]
@@ -121,14 +110,11 @@ koin-common = ["koin-core", "koin-compose", "koin-compose-viewmodel"]
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
-androidLibrary = { id = "com.android.library", version.ref = "agp" }
 androidKotlinMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 jetbrainsCompose = { id = "org.jetbrains.compose", version.ref = "compose-plugin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-jetbrains-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "jetbrainsKotlinJvm" }
-konfigplugin = { id = "com.codingfeline.buildkonfig", version.ref = "konfig" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room", version.ref = "room" }
 
@@ -139,5 +125,4 @@ convention-cmp-feature = { id = "com.lihan.moneymanager.convention.cmp.feature",
 convention-cmp-application = { id = "com.lihan.moneymanager.convention.cmp.application", version = "unspecified" }
 convention-android-application = { id = "com.lihan.moneymanager.convention.android.application", version = "unspecified" }
 convention-android-application-compose = { id = "com.lihan.moneymanager.convention.android.application.compose", version = "unspecified" }
-convention-buildkonfig = { id = "com.lihan.moneymanager.convention.buildkonfig", version = "unspecified" }
 convention-room = { id = "com.lihan.moneymanager.convention.room", version = "unspecified" }

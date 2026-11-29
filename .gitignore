@@ -22,6 +22,7 @@ build
 .kotlin
 
 composeApp/release/
+androidApp/release/
 composeApp/debug/
 
 # AI / spec tooling & local screenshots

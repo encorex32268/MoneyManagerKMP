@@ -51,7 +51,6 @@ class CmpApplicationConventionPlugin : Plugin<Project> {
                 "androidRuntimeClasspath"(libs.findLibrary("jetbrains-compose-ui-tooling").get())
                 "androidRuntimeClasspath"(libs.findLibrary("androidx-customview-poolingcontainer").get())
                 "androidMainImplementation"(platform(libs.findLibrary("androidx-compose-bom").get()))
-                "androidMainImplementation"(libs.findLibrary("androidx-compose-ui-tooling").get())
                 "androidMainImplementation"(libs.findLibrary("androidx-compose-ui-tooling-preview").get())
             }
         }

@@ -7,8 +7,6 @@ dependencies {
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.jetbrains.compose.gradlePlugin)
-    compileOnly(libs.buildkonfig.gradlePlugin)
-    compileOnly(libs.buildkonfig.compiler)
     compileOnly(libs.ksp.gradlePlugin)
     compileOnly(libs.androidx.room.gradle.plugin)
 }
@@ -38,10 +36,6 @@ gradlePlugin {
         register("cmpFeature") {
             id = "com.lihan.moneymanager.convention.cmp.feature"
             implementationClass = "CmpFeatureConventionPlugin"
-        }
-        register("buildkonfig") {
-            id = "com.lihan.moneymanager.convention.buildkonfig"
-            implementationClass = "BuildKonfigConventionPlugin"
         }
         register("room") {
             id = "com.lihan.moneymanager.convention.room"
