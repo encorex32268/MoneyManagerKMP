@@ -5,7 +5,8 @@ sealed interface BackupError {
         DOWNLOADS_PATH_IS_EMPTY,
         CSV_DATA_IE_EMPTY,
         RESTORE_EXCEPTION,
-        JSON_DECODE_ERROR
+        JSON_DECODE_ERROR,
+        BACKUP_FAILED,
     }
     //Network Backup ...
 }

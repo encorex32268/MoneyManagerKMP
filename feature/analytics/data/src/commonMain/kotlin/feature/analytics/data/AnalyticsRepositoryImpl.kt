@@ -10,6 +10,6 @@ class AnalyticsRepositoryImpl(
 ) : AnalyticsRepository {
 
     override fun getAllExpense(): Flow<List<Expense>> {
-        return expenseRepository.getAll()
+        return expenseRepository.getAllNonIncome()
     }
 }

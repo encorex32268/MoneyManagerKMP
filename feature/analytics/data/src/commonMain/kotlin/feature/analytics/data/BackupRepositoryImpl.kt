@@ -1,7 +1,9 @@
 package feature.analytics.data
 
-import AppLogger
-import UUID
+import core.domain.util.AppLogger
+import core.domain.util.UUID
+import core.data.platform.getDownloadsPath
+import core.domain.DatabaseTransactionRunner
 import core.domain.model.Category
 import core.domain.model.Expense
 import core.domain.model.SpendingLimit
@@ -9,24 +11,24 @@ import core.domain.model.Type
 import core.domain.repository.ExpenseRepository
 import core.domain.repository.SpendingLimitRepository
 import core.domain.repository.TypeRepository
-import core.presentation.date.DateConverter
-import core.presentation.date.toStringDateYMDByTimestamp
-import core.presentation.date.toTimestamp
+import core.domain.date.DateConverter
+import core.domain.date.toStringDateYMDByTimestamp
+import core.domain.date.toTimestamp
 import de.halfbit.csv.Csv
 import de.halfbit.csv.buildCsv
 import de.halfbit.csv.parseCsv
 import feature.analytics.domain.BackupData
+import feature.analytics.domain.BackupFile
 import feature.analytics.domain.BackupRepository
 import feature.analytics.domain.BackupResult
 import feature.analytics.domain.util.backup.BackupError
-import getDownloadsPath
 import io.github.vinceglb.filekit.core.FileKit
-import io.github.vinceglb.filekit.core.PlatformFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -37,7 +39,23 @@ class BackupRepositoryImpl(
     private val expenseRepository: ExpenseRepository,
     private val typeRepository: TypeRepository,
     private val spendingLimitRepository: SpendingLimitRepository,
-    private val coroutineScope: CoroutineScope
+    private val transactionRunner: DatabaseTransactionRunner,
+    @Suppress("unused")
+    private val coroutineScope: CoroutineScope,
+    private val downloadsPathProvider: () -> String = { getDownloadsPath() },
+    private val fileSaver: suspend (
+        baseName: String,
+        extension: String,
+        initialDirectory: String,
+        bytes: ByteArray,
+    ) -> Boolean = { baseName, extension, initialDirectory, bytes ->
+        FileKit.saveFile(
+            baseName = baseName,
+            extension = extension,
+            initialDirectory = initialDirectory,
+            bytes = bytes,
+        ) != null
+    },
 ) : BackupRepository {
 
     companion object {
@@ -69,102 +87,81 @@ class BackupRepositoryImpl(
 
     override suspend fun backup(): BackupResult {
         val nowTimestamp = DateConverter.getNowDateTimestamp()
-        val downloadsPath = getDownloadsPath()
+        val downloadsPath = downloadsPathProvider()
         if (downloadsPath.isBlank()) {
             return BackupResult(
                 error = BackupError.LocalError.DOWNLOADS_PATH_IS_EMPTY
             )
         }
-        val nowDate = DateConverter.getNowDate()
-        val monthTimestampLongRange = DateConverter.getMonthStartAndEndTime(
-            year = nowDate.year,
-            month = nowDate.monthNumber
-        )
 
-        val expensesDeferred = coroutineScope.async {
-            expenseRepository.getExpenseByTime(
-                startTimeOfMonth = monthTimestampLongRange.first,
-                endTimeOfMonth = monthTimestampLongRange.second
+        return try {
+            val (expenses, types, spendingLimits) = coroutineScope {
+                val expensesDeferred = async {
+                    expenseRepository.getAll().firstOrNull() ?: emptyList()
+                }
+                val typesDeferred = async {
+                    typeRepository.getTypes().firstOrNull() ?: emptyList()
+                }
+                val spendingLimitsDeferred = async {
+                    spendingLimitRepository.getAll().firstOrNull() ?: emptyList()
+                }
+                Triple(
+                    expensesDeferred.await(),
+                    typesDeferred.await(),
+                    spendingLimitsDeferred.await()
+                )
+            }
+
+            AppLogger.d("BackupRepository", "SpendingLimit: $spendingLimits")
+            val csv = buildCsv(expenses, types, spendingLimits)
+            val saved = fileSaver(
+                "MoneyManager_${nowTimestamp}",
+                "txt",
+                downloadsPath,
+                csv.toCsvText().encodeToByteArray()
             )
+            if (saved) {
+                BackupResult()
+            } else {
+                BackupResult(error = BackupError.LocalError.BACKUP_FAILED)
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            AppLogger.d("BackupRepository", "Backup Error ${e.message}")
+            BackupResult(error = BackupError.LocalError.BACKUP_FAILED)
         }
-
-        val types = coroutineScope.async { typeRepository.getTypes() }
-        val spendingLimit = coroutineScope.async { spendingLimitRepository.getAll() }
-        AppLogger.d("BackupRepository","SpendingLimit: ${spendingLimit.await().firstOrNull()}")
-        val csv = buildCsv(
-            expensesDeferred.await().firstOrNull() ?: emptyList(),
-            types.await().firstOrNull() ?: emptyList(),
-            spendingLimit.await().firstOrNull()?:emptyList()
-        )
-
-        FileKit.saveFile(
-            baseName = "MoneyManager_${nowTimestamp}",
-            extension = "txt",
-            initialDirectory = downloadsPath,
-            bytes = csv.toCsvText().encodeToByteArray()
-        )
-
-        return BackupResult()
-
     }
 
 
-    override suspend fun restoreData(platformFile: PlatformFile): BackupResult {
-        var result = BackupResult()
-        val jsonString = withContext(Dispatchers.IO) {
-            platformFile.readBytes().decodeToString()
-        }
-        val csv = parseCsv(jsonString)
-        if (csv.data.isEmpty()) {
-            return BackupResult(
-                error = BackupError.LocalError.CSV_DATA_IE_EMPTY
-            )
-        }
-        val backupData = parse(csv)
+    override suspend fun restoreData(backupFile: BackupFile): BackupResult {
+        return try {
+            val jsonString = withContext(Dispatchers.IO) {
+                backupFile.readBytes().decodeToString()
+            }
+            val csv = parseCsv(jsonString)
+            if (csv.data.isEmpty()) {
+                return BackupResult(
+                    error = BackupError.LocalError.CSV_DATA_IE_EMPTY
+                )
+            }
+            val backupData = parse(csv)
 
-        AppLogger.d("BackupRepository", " Restore ${backupData.expenses}")
-        AppLogger.d("BackupRepository", " Restore ${backupData.types}")
-        AppLogger.d("BackupRepository", " Restore ${backupData.spendingLimits}")
+            AppLogger.d("BackupRepository", " Restore ${backupData.expenses}")
+            AppLogger.d("BackupRepository", " Restore ${backupData.types}")
+            AppLogger.d("BackupRepository", " Restore ${backupData.spendingLimits}")
 
-        val jobExpenseRestore = coroutineScope.async {
-            try {
+            transactionRunner.runInTransaction {
                 expenseRepository.restore(backupData.expenses)
-            } catch (e: Exception) {
-                AppLogger.d("BackupRepository", " Restore Expense Error ${e.message}")
-                result = result.copy(
-                    error = BackupError.LocalError.RESTORE_EXCEPTION
-                )
-            }
-        }
-        val jobTypeRestore = coroutineScope.async {
-            try {
                 typeRepository.restore(backupData.types)
-            } catch (e: Exception) {
-                AppLogger.d("BackupRepository", " Restore Type Error ${e.message}")
-                result = result.copy(
-                    error = BackupError.LocalError.RESTORE_EXCEPTION
-                )
-            }
-        }
-
-        val jobSpendingLimitRestore = coroutineScope.async {
-            try {
                 spendingLimitRepository.restore(backupData.spendingLimits)
-            } catch (e: Exception) {
-                AppLogger.d("BackupRepository", " Restore Spending Error ${e.message}")
-                result = result.copy(
-                    error = BackupError.LocalError.RESTORE_EXCEPTION
-                )
             }
+
+            BackupResult()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            AppLogger.d("BackupRepository", " Restore Error ${e.message}")
+            BackupResult(error = BackupError.LocalError.RESTORE_EXCEPTION)
         }
-
-        awaitAll(
-            jobExpenseRestore,
-            jobTypeRestore,
-            jobSpendingLimitRestore
-        )
-
-        return result
     }
 
     internal fun parse(csv: Csv): BackupData {

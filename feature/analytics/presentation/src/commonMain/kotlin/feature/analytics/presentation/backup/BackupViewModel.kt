@@ -2,81 +2,80 @@ package feature.analytics.presentation.backup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import core.domain.model.Category
-import core.domain.model.Expense
-import core.domain.model.Type
-import core.domain.repository.ExpenseRepository
-import core.domain.repository.TypeRepository
-import core.presentation.date.DateConverter
-import core.presentation.date.toStringDateYMDByTimestamp
-import de.halfbit.csv.Csv
-import de.halfbit.csv.buildCsv
-import de.halfbit.csv.parseCsv
+import feature.analytics.domain.BackupFile
 import feature.analytics.domain.BackupRepository
 import feature.analytics.domain.util.backup.BackupError
-import getDownloadsPath
-import io.github.vinceglb.filekit.core.FileKit
-import io.github.vinceglb.filekit.core.PlatformFile
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 
 class BackupViewModel(
     private val backupRepository: BackupRepository
 ) : ViewModel() {
 
+    private val _state = MutableStateFlow(BackupState())
+    val state = _state.asStateFlow()
 
-    private val _uiEvent = Channel<BackupUiEvent>()
+    private val _uiEvent = Channel<BackupUiEvent>(Channel.BUFFERED)
     val uiEvent = _uiEvent.receiveAsFlow()
-
 
     fun onAction(event: BackupAction) {
         when (event) {
             BackupAction.OnBackup -> backup()
             is BackupAction.OnImport -> {
-                event.platformFile?.let {
+                event.backupFile?.let {
                     restoreData(it)
                 }
             }
-
-            else -> Unit
+            BackupAction.OnBackClick -> Unit
         }
     }
 
-
     private fun backup() {
+        if (_state.value.isProgressing) return
+        _state.update { it.copy(isProgressing = true) }
         viewModelScope.launch {
-            val result = backupRepository.backup()
-            val error = result.error
-            if (error == null) {
-                _uiEvent.send(BackupUiEvent.TaskSuccess)
-            } else {
-                _uiEvent.send(BackupUiEvent.SendError(error))
+            try {
+                val result = backupRepository.backup()
+                val error = result.error
+                if (error == null) {
+                    _uiEvent.send(BackupUiEvent.TaskSuccess)
+                } else {
+                    _uiEvent.send(BackupUiEvent.SendError(error))
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                _uiEvent.send(BackupUiEvent.SendError(BackupError.LocalError.BACKUP_FAILED))
+            } finally {
+                _state.update { it.copy(isProgressing = false) }
             }
         }
     }
 
     private fun restoreData(
-        platformFile: PlatformFile
+        backupFile: BackupFile
     ) {
+        if (_state.value.isProgressing) return
+        _state.update { it.copy(isProgressing = true) }
         viewModelScope.launch {
-            val result = backupRepository.restoreData(platformFile)
-            val error = result.error
-            if (error == null) {
-                _uiEvent.send(BackupUiEvent.TaskSuccess)
-            } else {
-                _uiEvent.send(BackupUiEvent.SendError(error))
+            try {
+                val result = backupRepository.restoreData(backupFile)
+                val error = result.error
+                if (error == null) {
+                    _uiEvent.send(BackupUiEvent.TaskSuccess)
+                } else {
+                    _uiEvent.send(BackupUiEvent.SendError(error))
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                _uiEvent.send(BackupUiEvent.SendError(BackupError.LocalError.RESTORE_EXCEPTION))
+            } finally {
+                _state.update { it.copy(isProgressing = false) }
             }
         }
     }
-
-
 }

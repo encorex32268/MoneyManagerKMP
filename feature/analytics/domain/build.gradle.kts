@@ -8,7 +8,6 @@ kotlin {
             dependencies {
                 implementation(projects.core.domain)
                 implementation(libs.kotlinx.coroutines.core)
-                api(libs.filekit.core)
             }
         }
     }

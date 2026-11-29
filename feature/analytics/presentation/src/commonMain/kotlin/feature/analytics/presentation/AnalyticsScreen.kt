@@ -1,4 +1,4 @@
-@file:OptIn(KoinExperimentalAPI::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package feature.analytics.presentation
 
@@ -37,7 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.presentation.LocalDarkLightMode
+import core.ui.LocalDarkLightMode
 import core.presentation.components.DatePicker
 import core.presentation.components.MoneyCard
 import core.presentation.components.MoneyEmptyState
@@ -46,9 +46,10 @@ import core.ui.MoneyTokens
 import feature.analytics.presentation.components.LineChart
 import feature.analytics.presentation.components.TextChip
 import feature.analytics.presentation.model.LineChartStyle
-import getScreenWidth
+import core.presentation.util.getScreenWidth
 import moneymanagerkmp.composeapp.generated.resources.Res
 import moneymanagerkmp.composeapp.generated.resources.analytics_daily_avg
+import moneymanagerkmp.composeapp.generated.resources.analytics_filter_all
 import moneymanagerkmp.composeapp.generated.resources.analytics_title
 import moneymanagerkmp.composeapp.generated.resources.backup_backup_icon
 import moneymanagerkmp.composeapp.generated.resources.baseline_analytics_24_outline
@@ -62,8 +63,7 @@ import moneymanagerkmp.composeapp.generated.resources.outline_night_mode_24
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
-import toMoneyString
+import core.domain.util.toMoneyString
 
 @Composable
 fun AnalyticsScreenRoot(
@@ -110,7 +110,7 @@ fun AnalyticsScreen(
     val expenseLineChartProgress = remember(state.dateFilter) {
         Animatable(0f)
     }
-    LaunchedEffect(key1 = state) {
+    LaunchedEffect(state.dataPoints, state.dateFilter) {
         expenseLineChartProgress.animateTo(
             targetValue = 1f,
             animationSpec = tween(
@@ -173,10 +173,15 @@ fun AnalyticsScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 DateFilter.entries.forEach { dateFilter ->
+                    val label = if (dateFilter == DateFilter.ALL) {
+                        stringResource(Res.string.analytics_filter_all)
+                    } else {
+                        dateFilter.text
+                    }
                     TextChip(
-                        text = dateFilter.text,
+                        text = label,
                         onClick = { onAction(AnalyticsAction.OnDateFilterChange(dateFilter)) },
-                        isSelected = state.dateFilter.text == dateFilter.text,
+                        isSelected = state.dateFilter == dateFilter,
                     )
                 }
             }
@@ -187,6 +192,14 @@ fun AnalyticsScreen(
                     onDateChange = { year, month ->
                         onAction(AnalyticsAction.OnDatePick(year = year, month = month))
                     },
+                )
+            }
+            if (state.dateRangeText.isNotEmpty()) {
+                Text(
+                    modifier = Modifier.padding(horizontal = MoneyTokens.ScreenHorizontalPadding),
+                    text = state.dateRangeText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MoneyTheme.colors.muted,
                 )
             }
             if (state.expenseSum != 0L) {
@@ -235,8 +248,13 @@ private fun ColumnScope.ExpenseSection(
             verticalAlignment = Alignment.Bottom,
         ) {
             Column {
+                val filterLabel = if (state.dateFilter == DateFilter.ALL) {
+                    stringResource(Res.string.analytics_filter_all)
+                } else {
+                    state.dateFilter.text
+                }
                 Text(
-                    text = "${stringResource(Res.string.expense)} (${state.dateFilter.text})",
+                    text = "${stringResource(Res.string.expense)} ($filterLabel)",
                     style = MaterialTheme.typography.labelMedium,
                     color = MoneyTheme.colors.muted,
                 )
@@ -264,13 +282,13 @@ private fun ColumnScope.ExpenseSection(
                 .weight(1f)
                 .horizontalScroll(rememberScrollState()),
         ) {
+            val minWidth = getScreenWidth()
+            val chartWidth = (state.dataPoints.size * 56).dp.coerceAtLeast(minWidth)
             LineChart(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .width((getScreenWidth().value * 10).dp),
+                modifier = Modifier.width(chartWidth),
                 dataPoints = state.dataPoints,
                 style = lineChartStyle,
-                animationProgress = expenseLineChartProgress.value,
+                animationProgress = { expenseLineChartProgress.value },
                 selectedDataPoint = state.selectedDataPoint,
                 onSelectedDataPoint = {
                     onAction(AnalyticsAction.OnSelectDataPoint(it))
@@ -283,7 +301,7 @@ private fun ColumnScope.ExpenseSection(
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
 private fun AnalyticsScreenPreview() {
-    app.presentation.AppTheme {
+    core.ui.AppTheme {
         AnalyticsScreen(
             state = AnalyticsState(
                 nowDateYear = "2026",

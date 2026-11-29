@@ -1,5 +1,6 @@
 package feature.analytics.data
 
+import core.domain.DatabaseTransactionRunner
 import core.domain.model.Category
 import core.domain.model.Expense
 import core.domain.model.SpendingLimit
@@ -8,18 +9,22 @@ import core.domain.repository.ExpenseRepository
 import core.domain.repository.SpendingLimitRepository
 import core.domain.repository.TypeRepository
 import de.halfbit.csv.parseCsv
+import feature.analytics.domain.util.backup.BackupError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private class FakeBackupExpenseRepository : ExpenseRepository {
-    private val items = MutableStateFlow<List<Expense>>(emptyList())
-    override fun getExpenseByTime(startTimeOfMonth: Long, endTimeOfMonth: Long): Flow<List<Expense>> = items
+    val items = MutableStateFlow<List<Expense>>(emptyList())
+    override fun getExpenseByTime(startTimeOfMonth: Long, endTimeOfMonth: Long): Flow<List<Expense>> =
+        MutableStateFlow(emptyList())
     override fun getRecentlyExpenses(): Flow<List<Expense>> = items
     override fun getExpenseByTypeId(typeId: Long): Flow<List<Expense>> = items
     override fun getExpense(expense: Expense): Flow<Expense?> = MutableStateFlow(null)
@@ -58,12 +63,21 @@ private class FakeBackupSpendingLimitRepository : SpendingLimitRepository {
 
 class BackupRepositoryImplTest {
 
-    private fun createRepository(): BackupRepositoryImpl {
+    private fun createRepository(
+        expenseRepo: FakeBackupExpenseRepository = FakeBackupExpenseRepository(),
+        downloadsPathProvider: () -> String = { "/tmp/downloads" },
+        fileSaver: suspend (String, String, String, ByteArray) -> Boolean = { _, _, _, _ -> true },
+    ): BackupRepositoryImpl {
         return BackupRepositoryImpl(
-            expenseRepository = FakeBackupExpenseRepository(),
+            expenseRepository = expenseRepo,
             typeRepository = FakeBackupTypeRepository(),
             spendingLimitRepository = FakeBackupSpendingLimitRepository(),
-            coroutineScope = CoroutineScope(SupervisorJob())
+            transactionRunner = object : DatabaseTransactionRunner {
+                override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
+            },
+            coroutineScope = CoroutineScope(SupervisorJob()),
+            downloadsPathProvider = downloadsPathProvider,
+            fileSaver = fileSaver,
         )
     }
 
@@ -188,5 +202,45 @@ class BackupRepositoryImplTest {
         assertEquals(1, parsed.spendingLimits.size)
         assertEquals("65a1b2c3d4e5f60708090a0d", parsed.spendingLimits[0].id)
         assertEquals(25000L, parsed.spendingLimits[0].limit)
+    }
+
+    @Test
+    fun `backup exports all expenses via getAll even when getExpenseByTime is empty`() = runTest {
+        val expenseRepo = FakeBackupExpenseRepository()
+        expenseRepo.items.value = listOf(
+            Expense(
+                id = "old-exp-1",
+                idString = "old-exp-1",
+                categoryId = 1,
+                typeId = 1L,
+                description = "OldMonth",
+                cost = 150L,
+                timestamp = 1000L,
+            )
+        )
+        var savedCsvText = ""
+        val repo = createRepository(
+            expenseRepo = expenseRepo,
+            fileSaver = { _, _, _, bytes ->
+                savedCsvText = bytes.decodeToString()
+                true
+            }
+        )
+
+        val result = repo.backup()
+
+        assertNull(result.error)
+        val parsed = repo.parse(parseCsv(savedCsvText))
+        assertEquals(1, parsed.expenses.size)
+        assertEquals("old-exp-1", parsed.expenses[0].id)
+    }
+
+    @Test
+    fun `backup returns BACKUP_FAILED when fileSaver returns false or throws`() = runTest {
+        val cancelledRepo = createRepository(fileSaver = { _, _, _, _ -> false })
+        assertEquals(BackupError.LocalError.BACKUP_FAILED, cancelledRepo.backup().error)
+
+        val throwingRepo = createRepository(fileSaver = { _, _, _, _ -> error("disk full") })
+        assertEquals(BackupError.LocalError.BACKUP_FAILED, throwingRepo.backup().error)
     }
 }

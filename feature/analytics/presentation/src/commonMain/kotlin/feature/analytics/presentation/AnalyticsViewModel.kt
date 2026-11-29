@@ -3,12 +3,13 @@ package feature.analytics.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import core.domain.model.Expense
-import core.presentation.date.DateConverter
-import core.presentation.date.DateConverter.getNowDate
-import core.presentation.date.toEpochMilliseconds
-import core.presentation.date.toStringDateByTimestamp
-import core.presentation.date.toStringDateMByTimestamp
-import core.presentation.date.toStringDateMDByTimestamp
+import core.domain.date.DateConverter
+import core.domain.date.DateConverter.getNowDate
+import core.domain.date.toEpochMilliseconds
+import core.domain.date.toLocalDateTime
+import core.domain.date.toStringDateByTimestamp
+import core.domain.date.toStringDateMByTimestamp
+import core.domain.date.toStringDateMDByTimestamp
 import feature.analytics.domain.AnalyticsRepository
 import feature.analytics.presentation.model.DataPoint
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,10 +20,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 class AnalyticsViewModel(
-    private val repository: AnalyticsRepository
+    private val repository: AnalyticsRepository,
+    private val nowDateProvider: () -> LocalDateTime = { getNowDate() },
 ) : ViewModel() {
 
     private val filterState = MutableStateFlow(FilterState())
@@ -32,7 +36,7 @@ class AnalyticsViewModel(
         filterState
     ) { allExpenses, filter ->
         val expenses = allExpenses.filter { !it.isIncome }
-        val nowDate = getNowDate()
+        val nowDate = nowDateProvider()
         val displayYear = if (filter.dateFilter == DateFilter.ONE_MONTH) {
             filter.selectedYear ?: nowDate.year
         } else {
@@ -43,19 +47,26 @@ class AnalyticsViewModel(
         } else {
             nowDate.monthNumber
         }
-        val dataPoints = filterExpenseByDate(
+        val (dataPoints, expenseSum) = filterExpenseByDate(
             dateFilter = filter.dateFilter,
             items = expenses,
             selectedYear = filter.selectedYear,
             selectedMonth = filter.selectedMonth
         )
+        val dateRangeText = buildDateRangeText(
+            dateFilter = filter.dateFilter,
+            items = expenses,
+            displayYear = displayYear,
+            displayMonth = displayMonth,
+        )
         AnalyticsState(
             nowDateYear = displayYear.toString(),
             nowDateMonth = displayMonth.toString(),
             dateFilter = filter.dateFilter,
+            dateRangeText = dateRangeText,
             dataPoints = dataPoints,
             selectedDataPoint = filter.selectedDataPoint,
-            expenseSum = dataPoints.sumOf { it.y.toLong() }
+            expenseSum = expenseSum
         )
     }.stateIn(
         scope = viewModelScope,
@@ -105,10 +116,11 @@ class AnalyticsViewModel(
         items: List<Expense>,
         selectedYear: Int? = null,
         selectedMonth: Int? = null
-    ): List<DataPoint> {
+    ): Pair<List<DataPoint>, Long> {
         return when (dateFilter) {
             DateFilter.ALL -> {
-                items
+                val sum = items.sumOf { it.cost }
+                val points = items
                     .sortedBy { it.timestamp }
                     .groupBy { it.timestamp.toStringDateMByTimestamp() }
                     .map {
@@ -118,15 +130,17 @@ class AnalyticsViewModel(
                             xLabel = it.key
                         )
                     }
+                points to sum
             }
             DateFilter.ONE_MONTH -> {
-                val nowDate = getNowDate()
+                val nowDate = nowDateProvider()
                 val (startTime, endTime) = DateConverter.getMonthStartAndEndTime(
                     year = selectedYear ?: nowDate.year,
                     month = selectedMonth ?: nowDate.monthNumber
                 )
-                items
-                    .filter { it.timestamp in LongRange(startTime, endTime) }
+                val filtered = items.filter { it.timestamp in LongRange(startTime, endTime) }
+                val sum = filtered.sumOf { it.cost }
+                val points = filtered
                     .sortedBy { it.timestamp }
                     .groupBy { it.timestamp.toStringDateMDByTimestamp() }
                     .map {
@@ -136,10 +150,13 @@ class AnalyticsViewModel(
                             xLabel = it.key
                         )
                     }
+                points to sum
             }
             else -> {
-                items
-                    .filter { it.timestamp in getTimestampRangeByDateFilter(dateFilter) }
+                val range = getTimestampRangeByDateFilter(dateFilter)
+                val filtered = items.filter { it.timestamp in range }
+                val sum = filtered.sumOf { it.cost }
+                val points = filtered
                     .sortedBy { it.timestamp }
                     .groupBy {
                         when (dateFilter) {
@@ -158,6 +175,7 @@ class AnalyticsViewModel(
                             xLabel = it.key
                         )
                     }
+                points to sum
             }
         }
     }
@@ -165,12 +183,12 @@ class AnalyticsViewModel(
     private fun getTimestampRangeByDateFilter(
         dateFilter: DateFilter = DateFilter.SEVEN_DAYS
     ): LongRange {
-        val now = getNowDate()
+        val now = nowDateProvider()
         val nowDate = LocalDate(
-            year = now.year,
-            monthNumber = now.monthNumber,
-            dayOfMonth = now.dayOfMonth + 1
-        )
+            now.year,
+            now.monthNumber,
+            now.dayOfMonth
+        ).plus(DatePeriod(days = 1))
         return when (dateFilter) {
             DateFilter.SEVEN_DAYS -> {
                 val startDayOfMonth = nowDate.toEpochMilliseconds()
@@ -188,9 +206,9 @@ class AnalyticsViewModel(
                 val startDayOfMonth = nowDate.toEpochMilliseconds()
                 val minus3MonthsLocalDate = nowDate.minus(DatePeriod(months = 3))
                 val endDay = LocalDate(
-                    year = minus3MonthsLocalDate.year,
-                    monthNumber = minus3MonthsLocalDate.monthNumber,
-                    dayOfMonth = 1
+                    minus3MonthsLocalDate.year,
+                    minus3MonthsLocalDate.monthNumber,
+                    1
                 ).toEpochMilliseconds()
                 LongRange(endDay, startDayOfMonth)
             }
@@ -198,22 +216,78 @@ class AnalyticsViewModel(
                 val startDayOfMonth = nowDate.toEpochMilliseconds()
                 val minus6MonthsLocalDate = nowDate.minus(DatePeriod(months = 6))
                 val endDay = LocalDate(
-                    year = minus6MonthsLocalDate.year,
-                    monthNumber = minus6MonthsLocalDate.monthNumber,
-                    dayOfMonth = 1
+                    minus6MonthsLocalDate.year,
+                    minus6MonthsLocalDate.monthNumber,
+                    1
                 ).toEpochMilliseconds()
                 LongRange(endDay, startDayOfMonth)
             }
             DateFilter.ONE_YEAR -> {
                 val startDayOfMonth = nowDate.toEpochMilliseconds()
                 val endDate = LocalDate(
-                    year = now.year,
-                    monthNumber = 1,
-                    dayOfMonth = 1
+                    now.year,
+                    1,
+                    1
                 ).toEpochMilliseconds()
                 LongRange(endDate, startDayOfMonth)
             }
             DateFilter.ALL -> LongRange(1, 1)
         }
+    }
+
+    private fun buildDateRangeText(
+        dateFilter: DateFilter,
+        items: List<Expense>,
+        displayYear: Int,
+        displayMonth: Int,
+    ): String {
+        val now = nowDateProvider()
+        val today = LocalDate(now.year, now.monthNumber, now.dayOfMonth)
+        return when (dateFilter) {
+            DateFilter.SEVEN_DAYS -> {
+                val start = today.minus(DatePeriod(days = 6))
+                formatDateRange(start, today)
+            }
+            DateFilter.ONE_MONTH -> {
+                val (_, endMs) = DateConverter.getMonthStartAndEndTime(
+                    year = displayYear,
+                    month = displayMonth,
+                )
+                val start = LocalDate(displayYear, displayMonth, 1)
+                val endDt = endMs.toLocalDateTime()
+                val end = LocalDate(endDt.year, endDt.monthNumber, endDt.dayOfMonth)
+                formatDateRange(start, end)
+            }
+            DateFilter.THREE_MONTHS -> {
+                val tomorrow = today.plus(DatePeriod(days = 1))
+                val minus3Months = tomorrow.minus(DatePeriod(months = 3))
+                val start = LocalDate(minus3Months.year, minus3Months.monthNumber, 1)
+                formatDateRange(start, today)
+            }
+            DateFilter.SIX_MONTHS -> {
+                val tomorrow = today.plus(DatePeriod(days = 1))
+                val minus6Months = tomorrow.minus(DatePeriod(months = 6))
+                val start = LocalDate(minus6Months.year, minus6Months.monthNumber, 1)
+                formatDateRange(start, today)
+            }
+            DateFilter.ONE_YEAR -> {
+                val start = LocalDate(now.year, 1, 1)
+                formatDateRange(start, today)
+            }
+            DateFilter.ALL -> {
+                val minTs = items.minOfOrNull { it.timestamp } ?: return ""
+                val maxTs = items.maxOfOrNull { it.timestamp } ?: return ""
+                val startDt = minTs.toLocalDateTime()
+                val endDt = maxTs.toLocalDateTime()
+                formatDateRange(
+                    LocalDate(startDt.year, startDt.monthNumber, startDt.dayOfMonth),
+                    LocalDate(endDt.year, endDt.monthNumber, endDt.dayOfMonth),
+                )
+            }
+        }
+    }
+
+    private fun formatDateRange(start: LocalDate, end: LocalDate): String {
+        return "${start.year}/${start.monthNumber}/${start.dayOfMonth} - ${end.year}/${end.monthNumber}/${end.dayOfMonth}"
     }
 }

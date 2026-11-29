@@ -1,4 +1,4 @@
-@file:OptIn(KoinExperimentalAPI::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package feature.analytics.presentation.backup
 
@@ -49,7 +49,6 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
 @Composable
 fun BackupScreenRoot(
@@ -63,7 +62,11 @@ fun BackupScreenRoot(
         mode = PickerMode.Single,
     ) { platformFile ->
         platformFile?.let {
-            viewModel.onAction(BackupAction.OnImport(platformFile))
+            viewModel.onAction(
+                BackupAction.OnImport(
+                    feature.analytics.domain.BackupFile { it.readBytes() }
+                )
+            )
         }
     }
     var uiText by remember { mutableStateOf<UiText?>(null) }
@@ -162,7 +165,7 @@ fun BackupScreen(
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
 private fun BackupScreenPreview() {
-    app.presentation.AppTheme {
+    core.ui.AppTheme {
         BackupScreen()
     }
 }

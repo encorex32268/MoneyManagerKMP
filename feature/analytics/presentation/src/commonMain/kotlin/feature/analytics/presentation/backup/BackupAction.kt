@@ -1,11 +1,11 @@
 package feature.analytics.presentation.backup
 
-import io.github.vinceglb.filekit.core.PlatformFile
+import feature.analytics.domain.BackupFile
 
 sealed interface BackupAction {
-    data object OnBackup: BackupAction
+    data object OnBackup : BackupAction
     data class OnImport(
-        val platformFile: PlatformFile?
-    ): BackupAction
-    data object OnBackClick: BackupAction
+        val backupFile: BackupFile?
+    ) : BackupAction
+    data object OnBackClick : BackupAction
 }

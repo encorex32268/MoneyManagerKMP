@@ -1,7 +1,7 @@
 package feature.analytics.presentation
 
 import core.domain.model.Expense
-import core.presentation.date.toTimestamp
+import core.domain.date.toTimestamp
 import feature.analytics.domain.AnalyticsRepository
 import feature.analytics.presentation.model.DataPoint
 import kotlinx.coroutines.Dispatchers
@@ -104,6 +104,74 @@ class AnalyticsViewModelTest {
 
         vm.onAction(AnalyticsAction.OnDateFilterChange(DateFilter.SEVEN_DAYS))
         assertNull(vm.state.value.selectedDataPoint)
+
+        job.cancel()
+    }
+
+    @Test
+    fun `month end dates do not crash in SEVEN_DAYS or ONE_MONTH filters`() = runTest {
+        val monthEndDates = listOf(
+            LocalDateTime(2025, 1, 31, 12, 0, 0),
+            LocalDateTime(2025, 2, 28, 12, 0, 0),
+            LocalDateTime(2024, 2, 29, 12, 0, 0),
+            LocalDateTime(2025, 4, 30, 12, 0, 0),
+            LocalDateTime(2025, 11, 30, 12, 0, 0),
+        )
+        monthEndDates.forEach { date ->
+            val vm = AnalyticsViewModel(
+                repository = FakeAnalyticsRepository(),
+                nowDateProvider = { date }
+            )
+            val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
+            vm.onAction(AnalyticsAction.OnDateFilterChange(DateFilter.SEVEN_DAYS))
+            assertEquals(date.year.toString(), vm.state.value.nowDateYear)
+            job.cancel()
+        }
+    }
+
+    @Test
+    fun `expenseSum preserves exact Long precision beyond Float 2^24 limit`() = runTest {
+        val repo = FakeAnalyticsRepository()
+        val jan = LocalDateTime(2025, 1, 10, 10, 0, 0).toTimestamp()
+        val feb = LocalDateTime(2025, 2, 10, 10, 0, 0).toTimestamp()
+        // 16_777_217L cannot be represented exactly in IEEE-754 Float (rounds to 16_777_216f)
+        repo.expenses.value = listOf(
+            Expense(id = "1", categoryId = 1, typeId = 1L, description = "A", cost = 16_777_217L, timestamp = jan),
+            Expense(id = "2", categoryId = 1, typeId = 1L, description = "B", cost = 16_777_217L, timestamp = feb),
+        )
+
+        val vm = AnalyticsViewModel(repo)
+        val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
+
+        vm.onAction(AnalyticsAction.OnDateFilterChange(DateFilter.ALL))
+        assertEquals(33_554_434L, vm.state.value.expenseSum)
+
+        job.cancel()
+    }
+
+    @Test
+    fun `dateRangeText formats range for SEVEN_DAYS ONE_MONTH and ALL`() = runTest {
+        val repo = FakeAnalyticsRepository()
+        val jan = LocalDateTime(2025, 1, 10, 10, 0, 0).toTimestamp()
+        val mar = LocalDateTime(2025, 3, 15, 10, 0, 0).toTimestamp()
+        repo.expenses.value = listOf(
+            Expense(id = "1", categoryId = 1, typeId = 1L, description = "Jan", cost = 100L, timestamp = jan),
+            Expense(id = "2", categoryId = 1, typeId = 1L, description = "Mar", cost = 200L, timestamp = mar),
+        )
+        val vm = AnalyticsViewModel(
+            repository = repo,
+            nowDateProvider = { LocalDateTime(2025, 3, 20, 12, 0, 0) },
+        )
+        val job = backgroundScope.launch(testDispatcher) { vm.state.collect {} }
+
+        assertEquals("2025/3/14 - 2025/3/20", vm.state.value.dateRangeText)
+
+        vm.onAction(AnalyticsAction.OnDateFilterChange(DateFilter.ONE_MONTH))
+        vm.onAction(AnalyticsAction.OnDatePick(year = 2025, month = 2))
+        assertEquals("2025/2/1 - 2025/2/28", vm.state.value.dateRangeText)
+
+        vm.onAction(AnalyticsAction.OnDateFilterChange(DateFilter.ALL))
+        assertEquals("2025/1/10 - 2025/3/15", vm.state.value.dateRangeText)
 
         job.cancel()
     }

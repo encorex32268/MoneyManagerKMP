@@ -1,9 +1,10 @@
 package feature.analytics.presentation.backup
 
+import feature.analytics.domain.BackupFile
 import feature.analytics.domain.BackupRepository
 import feature.analytics.domain.BackupResult
 import feature.analytics.domain.util.backup.BackupError
-import io.github.vinceglb.filekit.core.PlatformFile
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -15,15 +16,25 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private class FakeBackupRepository : BackupRepository {
     var backupResult = BackupResult()
     var restoreResult = BackupResult()
+    var backupCalls = 0
     var restoreCalled = false
+    var throwOnBackup: Throwable? = null
+    var backupGate: CompletableDeferred<Unit>? = null
 
-    override suspend fun backup(): BackupResult = backupResult
+    override suspend fun backup(): BackupResult {
+        backupCalls++
+        backupGate?.await()
+        throwOnBackup?.let { throw it }
+        return backupResult
+    }
 
-    override suspend fun restoreData(platformFile: PlatformFile): BackupResult {
+    override suspend fun restoreData(backupFile: BackupFile): BackupResult {
         restoreCalled = true
         return restoreResult
     }
@@ -52,6 +63,7 @@ class BackupViewModelTest {
         vm.onAction(BackupAction.OnBackup)
 
         assertEquals(BackupUiEvent.TaskSuccess, vm.uiEvent.first())
+        assertFalse(vm.state.value.isProgressing)
     }
 
     @Test
@@ -74,5 +86,33 @@ class BackupViewModelTest {
         vm.onAction(BackupAction.OnImport(null))
 
         assertEquals(false, repo.restoreCalled)
+    }
+
+    @Test
+    fun `OnBackup ignores duplicate calls while isProgressing is true`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val repo = FakeBackupRepository().apply { backupGate = gate }
+        val vm = BackupViewModel(repo)
+
+        vm.onAction(BackupAction.OnBackup)
+        assertTrue(vm.state.value.isProgressing)
+
+        vm.onAction(BackupAction.OnBackup)
+        assertEquals(1, repo.backupCalls)
+
+        gate.complete(Unit)
+        assertFalse(vm.state.value.isProgressing)
+        assertEquals(BackupUiEvent.TaskSuccess, vm.uiEvent.first())
+    }
+
+    @Test
+    fun `OnBackup catches unexpected exception resets isProgressing and emits SendError`() = runTest {
+        val repo = FakeBackupRepository().apply { throwOnBackup = IllegalStateException("IO error") }
+        val vm = BackupViewModel(repo)
+
+        vm.onAction(BackupAction.OnBackup)
+
+        assertFalse(vm.state.value.isProgressing)
+        assertEquals(BackupUiEvent.SendError(BackupError.LocalError.BACKUP_FAILED), vm.uiEvent.first())
     }
 }
