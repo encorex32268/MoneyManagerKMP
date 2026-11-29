@@ -65,9 +65,9 @@
     <string name="home_remaining_budget">剩餘可用 %1$s / %2$s</string>
     <string name="home_no_budget_limit">點擊設定每月支出上限</string>
     <string name="budget_warning_thresholds">警告門檻設定</string>
-    <string name="budget_zone_safe">0–%1$d%% 安全</string>
-    <string name="budget_zone_warn">%1$d–%2$d%% 注意</string>
-    <string name="budget_zone_danger">%1$d%%+ 警戒</string>
+    <string name="budget_zone_safe">0–%1$d% 安全</string>
+    <string name="budget_zone_warn">%1$d–%2$d% 注意</string>
+    <string name="budget_zone_danger">%1$d%+ 警戒</string>
     <string name="budget_warn_mid_label">注意警戒（黃色）</string>
     <string name="budget_warn_high_label">超支警戒（紅色）</string>
     <string name="save">儲存</string>

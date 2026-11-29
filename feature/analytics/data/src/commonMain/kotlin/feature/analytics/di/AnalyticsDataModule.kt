@@ -10,5 +10,13 @@ import org.koin.dsl.module
 
 val analyticsDataModule = module {
     singleOf(::AnalyticsRepositoryImpl) { bind<AnalyticsRepository>() }
-    singleOf(::BackupRepositoryImpl) { bind<BackupRepository>() }
+    single<BackupRepository> {
+        BackupRepositoryImpl(
+            expenseRepository = get(),
+            typeRepository = get(),
+            spendingLimitRepository = get(),
+            transactionRunner = get(),
+            coroutineScope = get(),
+        )
+    }
 }

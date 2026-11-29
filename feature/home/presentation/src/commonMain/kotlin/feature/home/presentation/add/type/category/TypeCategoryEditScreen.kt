@@ -238,11 +238,11 @@ fun TypeCategoryEditScreen(
                     ) {
                         items(
                             items = state.typeUi.categories,
-                            key = { it.uuid },
+                            key = { it.id },
                         ) { item ->
                             ReorderableItem(
                                 state = reorderState,
-                                key = item.uuid,
+                                key = item.id,
                             ) { isDragging ->
                                 Box(modifier = Modifier.longPressDraggableHandle()) {
                                     CategoryItem(
