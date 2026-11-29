@@ -2,6 +2,8 @@ package core.presentation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -12,15 +14,16 @@ import kotlinx.coroutines.withContext
 @Composable
 fun <T> ObserveAsEvents(
     events: Flow<T>,
-    key1: Any?=null,
-    key2: Any?=null,
+    key1: Any? = null,
+    key2: Any? = null,
     onEvent: (T) -> Unit
-){
+) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner , key1 ,key2){
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED){
-            withContext(Dispatchers.Main.immediate){
-                events.collect(onEvent)
+    val currentOnEvent by rememberUpdatedState(onEvent)
+    LaunchedEffect(lifecycleOwner, events, key1, key2) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            withContext(Dispatchers.Main.immediate) {
+                events.collect { currentOnEvent(it) }
             }
         }
     }

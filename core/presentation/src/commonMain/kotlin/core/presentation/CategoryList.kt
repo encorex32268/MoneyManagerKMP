@@ -3,6 +3,7 @@ package core.presentation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import org.jetbrains.compose.resources.StringResource
 import core.domain.*
 import core.domain.model.Category
 import moneymanagerkmp.composeapp.generated.resources.Res
@@ -451,1323 +452,212 @@ object CategoryList {
     }
 
 
+    private val categoryStringResMap: Map<Long, StringResource> by lazy {
+        mapOf(
+        FOOD + 1 to Res.string.food_food,
+        FOOD + 2 to Res.string.food_fast_food,
+        FOOD + 3 to Res.string.food_rice,
+        FOOD + 4 to Res.string.food_noodles,
+        FOOD + 5 to Res.string.food_fruits,
+        FOOD + 6 to Res.string.food_salad,
+        FOOD + 7 to Res.string.food_seafood,
+        FOOD + 8 to Res.string.food_buy_food,
+        FOOD + 9 to Res.string.food_pizza,
+        FOOD + 10 to Res.string.food_hamburger,
+        FOOD + 11 to Res.string.food_buy_food2,
+        FOOD + 12 to Res.string.food_vegetables,
+        FOOD + 13 to Res.string.food_cake,
+        FOOD + 14 to Res.string.food_cookie,
+        FOOD + 15 to Res.string.food_bread,
+        FOOD + 16 to Res.string.food_beer,
+        FOOD + 17 to Res.string.food_drink,
+        FOOD + 18 to Res.string.food_wine,
+        FOOD + 19 to Res.string.food_coffee,
+        FOOD + 20 to Res.string.food_hot_coffee,
+        FOOD + 21 to Res.string.food_hot_tea,
+        TRAFFIC + 1 to Res.string.traffic_train,
+        TRAFFIC + 2 to Res.string.traffic_city_train,
+        TRAFFIC + 3 to Res.string.traffic_highspeed_train,
+        TRAFFIC + 4 to Res.string.traffic_bus,
+        TRAFFIC + 5 to Res.string.traffic_highway_bus,
+        TRAFFIC + 6 to Res.string.traffic_bicycle,
+        TRAFFIC + 7 to Res.string.traffic_motobike,
+        TRAFFIC + 8 to Res.string.traffic_car,
+        TRAFFIC + 9 to Res.string.traffic_taxi,
+        TRAFFIC + 10 to Res.string.traffic_cable_car,
+        TRAFFIC + 11 to Res.string.traffic_train_ticket,
+        TRAFFIC + 12 to Res.string.traffic_ship,
+        TRAFFIC + 13 to Res.string.traffic_parking,
+        TRAFFIC + 14 to Res.string.traffic_plane,
+        LIFE + 1 to Res.string.life_rent,
+        LIFE + 2 to Res.string.life_car,
+        LIFE + 3 to Res.string.life_bank,
+        LIFE + 4 to Res.string.life_light_fee,
+        LIFE + 5 to Res.string.life_water_fee,
+        LIFE + 6 to Res.string.life_phone_fee,
+        LIFE + 7 to Res.string.life_smart_phone_fee,
+        LIFE + 8 to Res.string.life_network_fee,
+        LIFE + 9 to Res.string.life_wifi,
+        LIFE + 10 to Res.string.life_wifi_router,
+        LIFE + 11 to Res.string.life_money_transfer,
+        LIFE + 12 to Res.string.life_money_income,
+        LIFE + 13 to Res.string.life_rent,
+        LIFE + 14 to Res.string.life_salary,
+        LIFE + 15 to Res.string.life_music,
+        LIFE + 16 to Res.string.life_save_money,
+        LIFE + 17 to Res.string.life_stock_increase,
+        LIFE + 18 to Res.string.life_stock_decrease,
+        LIFE + 19 to Res.string.life_stocks,
+        LIFE + 20 to Res.string.life_taxes,
+        LIFE + 21 to Res.string.life_taxes2,
+        LIFE + 22 to Res.string.life_taxes3,
+        LIFE + 23 to Res.string.life_video,
+        LIFE + 24 to Res.string.life_paint,
+        LIFE + 25 to Res.string.life_hammer,
+        HEALTH + 1 to Res.string.health_doctor2,
+        HEALTH + 2 to Res.string.health_doctor,
+        HEALTH + 3 to Res.string.health_sick,
+        HEALTH + 4 to Res.string.health_pill,
+        HEALTH + 5 to Res.string.health_health,
+        HEALTH + 6 to Res.string.health_tooth,
+        HEALTH + 7 to Res.string.health_help,
+        HEALTH + 8 to Res.string.health_hospital,
+        HEALTH + 9 to Res.string.health_hospital2,
+        HEALTH + 10 to Res.string.health_massage,
+        SPORTS + 1 to Res.string.sports_sports,
+        SPORTS + 2 to Res.string.sports_boxing,
+        SPORTS + 3 to Res.string.sports_basketball,
+        SPORTS + 4 to Res.string.sports_baseball,
+        SPORTS + 5 to Res.string.sports_gym,
+        SPORTS + 6 to Res.string.sports_8ball,
+        SPORTS + 7 to Res.string.sports_tennis,
+        SPORTS + 8 to Res.string.sports_usa_football,
+        SPORTS + 9 to Res.string.sports_football,
+        SPORTS + 10 to Res.string.sports_yoga,
+        SPORTS + 11 to Res.string.sports_volley,
+        SPORTS + 12 to Res.string.sports_golf,
+        SPORTS + 13 to Res.string.sports_pingpong,
+        SPORTS + 14 to Res.string.sports_skiing,
+        SPORTS + 15 to Res.string.sports_bowling,
+        SPORTS + 16 to Res.string.sports_swim,
+        SPORTS + 17 to Res.string.sports_camp,
+        WEAR + 1 to Res.string.wear_shirts,
+        WEAR + 2 to Res.string.wear_shorts,
+        WEAR + 3 to Res.string.wear_dress,
+        WEAR + 4 to Res.string.wear_skirt,
+        WEAR + 5 to Res.string.wear_shoes,
+        WEAR + 6 to Res.string.wear_socks,
+        WEAR + 7 to Res.string.wear_trousers,
+        WEAR + 8 to Res.string.wear_cap,
+        WEAR + 9 to Res.string.wear_hat,
+        WEAR + 10 to Res.string.wear_baby,
+        WEAR + 11 to Res.string.wear_bag,
+        WEAR + 12 to Res.string.wear_bag2,
+        WEAR + 13 to Res.string.wear_bag3,
+        SHOPPING + 1 to Res.string.shopping_shopping,
+        SHOPPING + 2 to Res.string.shopping_gift,
+        SHOPPING + 3 to Res.string.shopping_glasses,
+        SHOPPING + 4 to Res.string.shopping_flowers,
+        SHOPPING + 5 to Res.string.shopping_makeup,
+        SHOPPING + 6 to Res.string.shopping_makeup2,
+        SHOPPING + 7 to Res.string.shopping_makeup3,
+        SHOPPING + 8 to Res.string.shopping_makeup_brush,
+        SHOPPING + 9 to Res.string.shopping_necklace,
+        SHOPPING + 10 to Res.string.shopping_ring,
+        SHOPPING + 11 to Res.string.shopping_pc,
+        SHOPPING + 12 to Res.string.shopping_phone,
+        SHOPPING + 13 to Res.string.shopping_camera,
+        SHOPPING + 14 to Res.string.shopping_switch,
+        SHOPPING + 15 to Res.string.shopping_bag,
+        SHOPPING + 16 to Res.string.shopping_plant,
+        SHOPPING + 17 to Res.string.shopping_plant2,
+        OTHER + 1 to Res.string.other_save_money,
+        OTHER + 2 to Res.string.other_washing_machine,
+        OTHER + 3 to Res.string.other_bill,
+        OTHER + 4 to Res.string.other_book,
+        OTHER + 5 to Res.string.other_book2,
+        OTHER + 6 to Res.string.other_car_repair,
+        OTHER + 7 to Res.string.other_car_wash,
+        OTHER + 8 to Res.string.other_car_fee,
+        OTHER + 9 to Res.string.other_card_fee,
+        OTHER + 10 to Res.string.other_creditcard,
+        OTHER + 11 to Res.string.other_light_fee,
+        OTHER + 12 to Res.string.other_water_fee,
+        OTHER + 13 to Res.string.other_book2,
+        OTHER + 14 to Res.string.other_pet,
+        OTHER + 15 to Res.string.other_phone_fee,
+        OTHER + 16 to Res.string.other_bill,
+        OTHER + 17 to Res.string.other_music,
+        OTHER + 18 to Res.string.other_music2,
+        OTHER + 19 to Res.string.other_unknown,
+        OTHER + 20 to Res.string.other_video,
+        OTHER + 21 to Res.string.other_toys,
+        OTHER + 22 to Res.string.other_repair,
+        OTHER + 23 to Res.string.other_salary,
+        OTHER + 24 to Res.string.other_stock_decrease,
+        OTHER + 25 to Res.string.other_stock_increase,
+        OTHER + 26 to Res.string.other_movie_theater,
+        OTHER + 27 to Res.string.other_money_transfer,
+        OTHER + 28 to Res.string.other_money_income,
+        OTHER + 29 to Res.string.other_money_exchange,
+        OTHER + 30 to Res.string.other_massage,
+        OTHER + 31 to Res.string.other_cuthair,
+        OTHER + 32 to Res.string.other_gamble,
+        OTHER + 33 to Res.string.other_game,
+        OTHER + 34 to Res.string.other_iphone,
+        OTHER + 35 to Res.string.other_job,
+        OTHER + 36 to Res.string.other_karaoke,
+        OTHER + 37 to Res.string.other_bitcoin,
+        OTHER + 38 to Res.string.other_box,
+        OTHER + 39 to Res.string.other_camera,
+        OTHER + 40 to Res.string.other_claw,
+        OTHER + 41 to Res.string.other_cut,
+        OTHER + 42 to Res.string.other_giftcard,
+        OTHER + 43 to Res.string.other_lesson,
+        OTHER + 44 to Res.string.other_lesson2,
+        OTHER + 45 to Res.string.other_letter,
+        OTHER + 46 to Res.string.other_post,
+        OTHER + 47 to Res.string.other_stationery,
+        OTHER + 48 to Res.string.other_study,
+        SPORTS + 18 to Res.string.sports_jumping,
+        SPORTS + 19 to Res.string.sports_paragliding,
+        LIFE + 26 to Res.string.life_shampoo,
+        LIFE + 27 to Res.string.life_shampoo2,
+        LIFE + 28 to Res.string.life_furniture,
+        LIFE + 29 to Res.string.life_makeup4,
+        LIFE + 30 to Res.string.life_bath,
+        LIFE + 31 to Res.string.life_tube,
+        LIFE + 32 to Res.string.life_tube2,
+        FOOD + 22 to Res.string.food_boxlunch,
+        FOOD + 23 to Res.string.food_boxlunch2,
+        FOOD + 24 to Res.string.food_delivery,
+        FOOD + 25 to Res.string.food_dog,
+        FOOD + 26 to Res.string.food_foodset,
+        FOOD + 27 to Res.string.food_meal,
+        FOOD + 28 to Res.string.food_meal2,
+        FOOD + 29 to Res.string.food_sauce,
+        FOOD + 30 to Res.string.food_streetfood,
+        FOOD + 31 to Res.string.food_water,
+        HEALTH + 11 to Res.string.health_calendar,
+        HEALTH + 12 to Res.string.health_card,
+        )
+    }
+
     @OptIn(ExperimentalResourceApi::class)
     @Composable
     fun getCategoryDescriptionById(
         id: Long
     ): String {
-        return when (id) {
-            FOOD + 1 -> {
-                stringResource(Res.string.food_food)
-            }
-
-            FOOD + 2 -> {
-                stringResource(Res.string.food_fast_food)
-            }
-
-            FOOD + 3 -> {
-                stringResource(Res.string.food_rice)
-            }
-
-            FOOD + 4 -> {
-                stringResource(Res.string.food_noodles)
-            }
-
-            FOOD + 5 -> {
-                stringResource(Res.string.food_fruits)
-            }
-
-            FOOD + 6 -> {
-                stringResource(Res.string.food_salad)
-            }
-
-            FOOD + 7 -> {
-                stringResource(Res.string.food_seafood)
-            }
-
-            FOOD + 8 -> {
-                stringResource(Res.string.food_buy_food)
-            }
-
-            FOOD + 9 -> {
-                stringResource(Res.string.food_pizza)
-            }
-
-            FOOD + 10 -> {
-                stringResource(Res.string.food_hamburger)
-            }
-
-            FOOD + 11 -> {
-                stringResource(Res.string.food_buy_food2)
-            }
-
-            FOOD + 12 -> {
-                stringResource(Res.string.food_vegetables)
-            }
-
-            FOOD + 13 -> {
-                stringResource(Res.string.food_cake)
-            }
-
-            FOOD + 14 -> {
-                stringResource(Res.string.food_cookie)
-            }
-
-            FOOD + 15 -> {
-                stringResource(Res.string.food_bread)
-            }
-
-            FOOD + 16 -> {
-                stringResource(Res.string.food_beer)
-            }
-
-            FOOD + 17 -> {
-                stringResource(Res.string.food_drink)
-            }
-
-            FOOD + 18 -> {
-                stringResource(Res.string.food_wine)
-            }
-
-            FOOD + 19 -> {
-                stringResource(Res.string.food_coffee)
-            }
-
-            FOOD + 20 -> {
-                stringResource(Res.string.food_hot_coffee)
-            }
-
-            FOOD + 21 -> {
-                stringResource(Res.string.food_hot_tea)
-            }
-            TRAFFIC + 1 -> {
-                stringResource(Res.string.traffic_train)
-            }
-
-            TRAFFIC + 2 -> {
-                stringResource(Res.string.traffic_city_train)
-            }
-
-            TRAFFIC + 3 -> {
-                stringResource(Res.string.traffic_highspeed_train)
-            }
-
-            TRAFFIC + 4 -> {
-                stringResource(Res.string.traffic_bus)
-            }
-
-            TRAFFIC + 5 -> {
-                stringResource(Res.string.traffic_highway_bus)
-            }
-
-            TRAFFIC + 6 -> {
-                stringResource(Res.string.traffic_bicycle)
-            }
-
-            TRAFFIC + 7 -> {
-                stringResource(Res.string.traffic_motobike)
-            }
-
-            TRAFFIC + 8 -> {
-                stringResource(Res.string.traffic_car)
-            }
-
-            TRAFFIC + 9 -> {
-                stringResource(Res.string.traffic_taxi)
-            }
-
-            TRAFFIC + 10 -> {
-                stringResource(Res.string.traffic_cable_car)
-            }
-
-            TRAFFIC + 11 -> {
-                stringResource(Res.string.traffic_train_ticket)
-            }
-
-            TRAFFIC + 12 -> {
-                stringResource(Res.string.traffic_ship)
-            }
-
-            TRAFFIC + 13 -> {
-                stringResource(Res.string.traffic_parking)
-            }
-
-            TRAFFIC + 14 -> {
-                stringResource(Res.string.traffic_plane)
-            }
-
-            LIFE + 1 -> {
-                stringResource(Res.string.life_rent)
-            }
-
-            LIFE + 2 -> {
-                stringResource(Res.string.life_car)
-            }
-
-            LIFE + 3 -> {
-                stringResource(Res.string.life_bank)
-            }
-
-            LIFE + 4 -> {
-                stringResource(Res.string.life_light_fee)
-            }
-
-            LIFE + 5 -> {
-                stringResource(Res.string.life_water_fee)
-            }
-
-            LIFE + 6 -> {
-                stringResource(Res.string.life_phone_fee)
-            }
-
-            LIFE + 7 -> {
-                stringResource(Res.string.life_smart_phone_fee)
-            }
-
-            LIFE + 8 -> {
-                stringResource(Res.string.life_network_fee)
-            }
-
-            LIFE + 9 -> {
-                stringResource(Res.string.life_wifi)
-            }
-
-            LIFE + 10 -> {
-                stringResource(Res.string.life_wifi_router)
-            }
-
-            LIFE + 11 -> {
-                stringResource(Res.string.life_money_transfer)
-            }
-
-            LIFE + 12 -> {
-                stringResource(Res.string.life_money_income)
-            }
-            LIFE + 13 -> {
-                stringResource(Res.string.life_rent)
-            }
-            LIFE + 14 -> {
-                stringResource(Res.string.life_salary)
-            }
-
-            LIFE + 15 -> {
-                stringResource(Res.string.life_music)
-            }
-
-            LIFE + 16 -> {
-                stringResource(Res.string.life_save_money)
-            }
-
-            LIFE + 17 -> {
-                stringResource(Res.string.life_stock_increase)
-            }
-
-            LIFE + 18 -> {
-                stringResource(Res.string.life_stock_decrease)
-            }
-
-            LIFE + 19 -> {
-                stringResource(Res.string.life_stocks)
-            }
-
-            LIFE + 20 -> {
-                stringResource(Res.string.life_taxes)
-            }
-
-            LIFE + 21 -> {
-                stringResource(Res.string.life_taxes2)
-            }
-
-            LIFE + 22 -> {
-                stringResource(Res.string.life_taxes3)
-            }
-
-            LIFE + 23 -> {
-                stringResource(Res.string.life_video)
-            }
-
-            LIFE + 24 -> {
-                stringResource(Res.string.life_paint)
-            }
-
-            LIFE + 25 -> {
-                stringResource(Res.string.life_hammer)
-            }
-
-            HEALTH + 1 -> {
-                stringResource(Res.string.health_doctor2)
-            }
-
-            HEALTH + 2 -> {
-                stringResource(Res.string.health_doctor)
-            }
-
-            HEALTH + 3 -> {
-                stringResource(Res.string.health_sick)
-            }
-
-            HEALTH + 4 -> {
-                stringResource(Res.string.health_pill)
-            }
-
-            HEALTH + 5 -> {
-                stringResource(Res.string.health_health)
-            }
-
-            HEALTH + 6 -> {
-                stringResource(Res.string.health_tooth)
-            }
-
-            HEALTH + 7 -> {
-                stringResource(Res.string.health_help)
-            }
-
-            HEALTH + 8 -> {
-                stringResource(Res.string.health_hospital)
-            }
-
-            HEALTH + 9 -> {
-                stringResource(Res.string.health_hospital2)
-            }
-
-            HEALTH + 10 -> {
-                stringResource(Res.string.health_massage)
-            }
-
-
-
-            SPORTS + 1 -> {
-                stringResource(Res.string.sports_sports)
-            }
-
-            SPORTS + 2 -> {
-                stringResource(Res.string.sports_boxing)
-            }
-
-            SPORTS + 3 -> {
-                stringResource(Res.string.sports_basketball)
-            }
-
-            SPORTS + 4 -> {
-                stringResource(Res.string.sports_baseball)
-            }
-
-            SPORTS + 5 -> {
-                stringResource(Res.string.sports_gym)
-            }
-
-            SPORTS + 6 -> {
-                stringResource(Res.string.sports_8ball)
-            }
-
-            SPORTS + 7 -> {
-                stringResource(Res.string.sports_tennis)
-            }
-
-            SPORTS + 8 -> {
-                stringResource(Res.string.sports_usa_football)
-            }
-
-            SPORTS + 9 -> {
-                stringResource(Res.string.sports_football)
-            }
-
-            SPORTS + 10 -> {
-                stringResource(Res.string.sports_yoga)
-            }
-
-            SPORTS + 11 -> {
-                stringResource(Res.string.sports_volley)
-            }
-
-            SPORTS + 12 -> {
-                stringResource(Res.string.sports_golf)
-            }
-
-            SPORTS + 13 -> {
-                stringResource(Res.string.sports_pingpong)
-            }
-
-            SPORTS + 14 -> {
-                stringResource(Res.string.sports_skiing)
-            }
-
-            SPORTS + 15 -> {
-                stringResource(Res.string.sports_bowling)
-            }
-
-            SPORTS + 16 -> {
-                stringResource(Res.string.sports_swim)
-            }
-
-            SPORTS + 17 -> {
-                stringResource(Res.string.sports_camp)
-            }
-
-
-            WEAR + 1 -> {
-                stringResource(Res.string.wear_shirts)
-            }
-
-            WEAR + 2 -> {
-                stringResource(Res.string.wear_shorts)
-            }
-
-            WEAR + 3 -> {
-                stringResource(Res.string.wear_dress)
-            }
-
-            WEAR + 4 -> {
-                stringResource(Res.string.wear_skirt)
-            }
-
-            WEAR + 5 -> {
-                stringResource(Res.string.wear_shoes)
-            }
-
-            WEAR + 6 -> {
-                stringResource(Res.string.wear_socks)
-            }
-
-            WEAR + 7 -> {
-                stringResource(Res.string.wear_trousers)
-            }
-
-            WEAR + 8 -> {
-                stringResource(Res.string.wear_cap)
-            }
-
-            WEAR + 9 -> {
-                stringResource(Res.string.wear_hat)
-            }
-
-            WEAR + 10 -> {
-                stringResource(Res.string.wear_baby)
-            }
-
-            WEAR + 11 -> {
-                stringResource(Res.string.wear_bag)
-            }
-
-            WEAR + 12 -> {
-                stringResource(Res.string.wear_bag2)
-            }
-
-            WEAR + 13 -> {
-                stringResource(Res.string.wear_bag3)
-            }
-
-            SHOPPING + 1 -> {
-                stringResource(Res.string.shopping_shopping)
-            }
-
-            SHOPPING + 2 -> {
-                stringResource(Res.string.shopping_gift)
-            }
-
-            SHOPPING + 3 -> {
-                stringResource(Res.string.shopping_glasses)
-            }
-
-            SHOPPING + 4 -> {
-                stringResource(Res.string.shopping_flowers)
-            }
-
-            SHOPPING + 5 -> {
-                stringResource(Res.string.shopping_makeup)
-            }
-
-            SHOPPING + 6 -> {
-                stringResource(Res.string.shopping_makeup2)
-            }
-
-            SHOPPING + 7 -> {
-                stringResource(Res.string.shopping_makeup3)
-            }
-
-            SHOPPING + 8 -> {
-                stringResource(Res.string.shopping_makeup_brush)
-            }
-
-            SHOPPING + 9 -> {
-                stringResource(Res.string.shopping_necklace)
-            }
-
-            SHOPPING + 10 -> {
-                stringResource(Res.string.shopping_ring)
-            }
-
-            SHOPPING + 11 -> {
-                stringResource(Res.string.shopping_pc)
-            }
-
-            SHOPPING + 12 -> {
-                stringResource(Res.string.shopping_phone)
-            }
-
-            SHOPPING + 13 -> {
-                stringResource(Res.string.shopping_camera)
-            }
-
-            SHOPPING + 14 -> {
-                stringResource(Res.string.shopping_switch)
-            }
-
-            SHOPPING + 15 -> {
-                stringResource(Res.string.shopping_bag)
-            }
-
-            SHOPPING + 16 -> {
-                stringResource(Res.string.shopping_plant)
-            }
-
-            SHOPPING + 17 -> {
-                stringResource(Res.string.shopping_plant2)
-            }
-
-            OTHER + 1 -> {
-                stringResource(Res.string.other_save_money)
-            }
-
-            OTHER + 2 -> {
-                stringResource(Res.string.other_washing_machine)
-            }
-
-            OTHER + 3 -> {
-                stringResource(Res.string.other_bill)
-            }
-
-            OTHER + 4 -> {
-                stringResource(Res.string.other_book)
-            }
-
-            OTHER + 5 -> {
-                stringResource(Res.string.other_book2)
-            }
-
-            OTHER + 6 -> {
-                stringResource(Res.string.other_car_repair)
-            }
-
-            OTHER + 7 -> {
-                stringResource(Res.string.other_car_wash)
-            }
-
-            OTHER + 8 -> {
-                stringResource(Res.string.other_car_fee)
-            }
-
-            OTHER + 9 -> {
-                stringResource(Res.string.other_card_fee)
-            }
-
-            OTHER + 10 -> {
-                stringResource(Res.string.other_creditcard)
-            }
-
-            OTHER + 11 -> {
-                stringResource(Res.string.other_light_fee)
-            }
-
-            OTHER + 12 -> {
-                stringResource(Res.string.other_water_fee)
-            }
-
-            OTHER + 13 -> {
-                stringResource(Res.string.other_book2)
-            }
-
-            OTHER + 14 -> {
-                stringResource(Res.string.other_pet)
-            }
-
-            OTHER + 15 -> {
-                stringResource(Res.string.other_phone_fee)
-            }
-
-            OTHER + 16 -> {
-                stringResource(Res.string.other_bill)
-            }
-
-            OTHER + 17 -> {
-                stringResource(Res.string.other_music)
-            }
-
-            OTHER + 18 -> {
-                stringResource(Res.string.other_music2)
-            }
-
-            OTHER + 19 -> {
-                stringResource(Res.string.other_unknown)
-            }
-
-            OTHER + 20 -> {
-                stringResource(Res.string.other_video)
-            }
-
-            OTHER + 21 -> {
-                stringResource(Res.string.other_toys)
-            }
-
-            OTHER + 22 -> {
-                stringResource(Res.string.other_repair)
-            }
-
-            OTHER + 23 -> {
-                stringResource(Res.string.other_salary)
-            }
-
-            OTHER + 24 -> {
-                stringResource(Res.string.other_stock_decrease)
-            }
-
-            OTHER + 25 -> {
-                stringResource(Res.string.other_stock_increase)
-            }
-
-            OTHER + 26 -> {
-                stringResource(Res.string.other_movie_theater)
-            }
-
-            OTHER + 27 -> {
-                stringResource(Res.string.other_money_transfer)
-            }
-
-            OTHER + 28 -> {
-                stringResource(Res.string.other_money_income)
-            }
-
-            OTHER + 29 -> {
-                stringResource(Res.string.other_money_exchange)
-            }
-
-            OTHER + 30 -> {
-                stringResource(Res.string.other_massage)
-            }
-
-            OTHER + 31 -> {
-                stringResource(Res.string.other_cuthair)
-            }
-
-            OTHER + 32 -> {
-                stringResource(Res.string.other_gamble)
-            }
-
-            OTHER + 33 -> {
-                stringResource(Res.string.other_game)
-            }
-
-            OTHER + 34 -> {
-                stringResource(Res.string.other_iphone)
-            }
-
-            OTHER + 35 -> {
-                stringResource(Res.string.other_job)
-            }
-
-            OTHER + 36 -> {
-                stringResource(Res.string.other_karaoke)
-            }
-
-            OTHER + 37 -> { stringResource(Res.string.other_bitcoin) }
-            OTHER + 38 -> { stringResource(Res.string.other_box) }
-            OTHER + 39 -> { stringResource(Res.string.other_camera) }
-            OTHER + 40 -> { stringResource(Res.string.other_claw) }
-            OTHER + 41 -> { stringResource(Res.string.other_cut) }
-            OTHER + 42 -> { stringResource(Res.string.other_giftcard) }
-            OTHER + 43 -> { stringResource(Res.string.other_lesson) }
-            OTHER + 44 -> { stringResource(Res.string.other_lesson2) }
-            OTHER + 45 -> { stringResource(Res.string.other_letter) }
-            OTHER + 46 -> { stringResource(Res.string.other_post) }
-            OTHER + 47 -> { stringResource(Res.string.other_stationery) }
-            OTHER + 48 -> { stringResource(Res.string.other_study) }
-            SPORTS + 18 -> { stringResource(Res.string.sports_jumping) }
-            SPORTS + 19 -> { stringResource(Res.string.sports_paragliding) }
-            LIFE + 26 -> { stringResource(Res.string.life_shampoo) }
-            LIFE + 27 -> { stringResource(Res.string.life_shampoo2) }
-            LIFE + 28 -> { stringResource(Res.string.life_furniture) }
-            LIFE + 29 -> { stringResource(Res.string.life_makeup4) }
-            LIFE + 30 -> { stringResource(Res.string.life_bath) }
-            LIFE + 31 -> { stringResource(Res.string.life_tube) }
-            LIFE + 32 -> { stringResource(Res.string.life_tube2) }
-            FOOD + 22 -> { stringResource(Res.string.food_boxlunch) }
-            FOOD + 23 -> { stringResource(Res.string.food_boxlunch2) }
-            FOOD + 24 -> { stringResource(Res.string.food_delivery) }
-            FOOD + 25 -> { stringResource(Res.string.food_dog) }
-            FOOD + 26 -> { stringResource(Res.string.food_foodset) }
-            FOOD + 27 -> { stringResource(Res.string.food_meal) }
-            FOOD + 28 -> { stringResource(Res.string.food_meal2) }
-            FOOD + 29 -> { stringResource(Res.string.food_sauce) }
-            FOOD + 30 -> { stringResource(Res.string.food_streetfood) }
-            FOOD + 31 -> { stringResource(Res.string.food_water) }
-            HEALTH + 11 -> {
-                stringResource(Res.string.health_calendar)
-            }
-            HEALTH + 12 -> {
-                stringResource(Res.string.health_card)
-            }
-            else -> {
-                ""
-            }
-        }
+        val res = categoryStringResMap[id] ?: return ""
+        return stringResource(res)
     }
-
 
     suspend fun getCategoryNameById(
         id: Long
     ): String {
-        return when (id) {
-            FOOD + 1 -> {
-                getString(Res.string.food_food)
-            }
-
-            FOOD + 2 -> {
-                getString(Res.string.food_fast_food)
-            }
-
-            FOOD + 3 -> {
-                getString(Res.string.food_rice)
-            }
-
-            FOOD + 4 -> {
-                getString(Res.string.food_noodles)
-            }
-
-            FOOD + 5 -> {
-                getString(Res.string.food_fruits)
-            }
-
-            FOOD + 6 -> {
-                getString(Res.string.food_salad)
-            }
-
-            FOOD + 7 -> {
-                getString(Res.string.food_seafood)
-            }
-
-            FOOD + 8 -> {
-                getString(Res.string.food_buy_food)
-            }
-
-            FOOD + 9 -> {
-                getString(Res.string.food_pizza)
-            }
-
-            FOOD + 10 -> {
-                getString(Res.string.food_hamburger)
-            }
-
-            FOOD + 11 -> {
-                getString(Res.string.food_buy_food2)
-            }
-
-            FOOD + 12 -> {
-                getString(Res.string.food_vegetables)
-            }
-
-            FOOD + 13 -> {
-                getString(Res.string.food_cake)
-            }
-
-            FOOD + 14 -> {
-                getString(Res.string.food_cookie)
-            }
-
-            FOOD + 15 -> {
-                getString(Res.string.food_bread)
-            }
-
-            FOOD + 16 -> {
-                getString(Res.string.food_beer)
-            }
-
-            FOOD + 17 -> {
-                getString(Res.string.food_drink)
-            }
-
-            FOOD + 18 -> {
-                getString(Res.string.food_wine)
-            }
-
-            FOOD + 19 -> {
-                getString(Res.string.food_coffee)
-            }
-
-            FOOD + 20 -> {
-                getString(Res.string.food_hot_coffee)
-            }
-
-            FOOD + 21 -> {
-                getString(Res.string.food_hot_tea)
-            }
-
-
-
-            TRAFFIC + 1 -> {
-                getString(Res.string.traffic_train)
-            }
-
-            TRAFFIC + 2 -> {
-                getString(Res.string.traffic_city_train)
-            }
-
-            TRAFFIC + 3 -> {
-                getString(Res.string.traffic_highspeed_train)
-            }
-
-            TRAFFIC + 4 -> {
-                getString(Res.string.traffic_bus)
-            }
-
-            TRAFFIC + 5 -> {
-                getString(Res.string.traffic_highway_bus)
-            }
-
-            TRAFFIC + 6 -> {
-                getString(Res.string.traffic_bicycle)
-            }
-
-            TRAFFIC + 7 -> {
-                getString(Res.string.traffic_motobike)
-            }
-
-            TRAFFIC + 8 -> {
-                getString(Res.string.traffic_car)
-            }
-
-            TRAFFIC + 9 -> {
-                getString(Res.string.traffic_taxi)
-            }
-
-            TRAFFIC + 10 -> {
-                getString(Res.string.traffic_cable_car)
-            }
-
-            TRAFFIC + 11 -> {
-                getString(Res.string.traffic_train_ticket)
-            }
-
-            TRAFFIC + 12 -> {
-                getString(Res.string.traffic_ship)
-            }
-
-            TRAFFIC + 13 -> {
-                getString(Res.string.traffic_parking)
-            }
-
-            TRAFFIC + 14 -> {
-                getString(Res.string.traffic_plane)
-            }
-
-            LIFE + 1 -> {
-                getString(Res.string.life_rent)
-            }
-
-            LIFE + 2 -> {
-                getString(Res.string.life_car)
-            }
-
-            LIFE + 3 -> {
-                getString(Res.string.life_bank)
-            }
-
-            LIFE + 4 -> {
-                getString(Res.string.life_light_fee)
-            }
-
-            LIFE + 5 -> {
-                getString(Res.string.life_water_fee)
-            }
-
-            LIFE + 6 -> {
-                getString(Res.string.life_phone_fee)
-            }
-
-            LIFE + 7 -> {
-                getString(Res.string.life_smart_phone_fee)
-            }
-
-            LIFE + 8 -> {
-                getString(Res.string.life_network_fee)
-            }
-
-            LIFE + 9 -> {
-                getString(Res.string.life_wifi)
-            }
-
-            LIFE + 10 -> {
-                getString(Res.string.life_wifi_router)
-            }
-
-            LIFE + 11 -> {
-                getString(Res.string.life_money_transfer)
-            }
-
-            LIFE + 12 -> {
-                getString(Res.string.life_money_income)
-            }
-            LIFE + 13 -> {
-                getString(Res.string.life_rent)
-            }
-            LIFE + 14 -> {
-                getString(Res.string.life_salary)
-            }
-
-            LIFE + 15 -> {
-                getString(Res.string.life_music)
-            }
-
-            LIFE + 16 -> {
-                getString(Res.string.life_save_money)
-            }
-
-            LIFE + 17 -> {
-                getString(Res.string.life_stock_increase)
-            }
-
-            LIFE + 18 -> {
-                getString(Res.string.life_stock_decrease)
-            }
-
-            LIFE + 19 -> {
-                getString(Res.string.life_stocks)
-            }
-
-            LIFE + 20 -> {
-                getString(Res.string.life_taxes)
-            }
-
-            LIFE + 21 -> {
-                getString(Res.string.life_taxes2)
-            }
-
-            LIFE + 22 -> {
-                getString(Res.string.life_taxes3)
-            }
-
-            LIFE + 23 -> {
-                getString(Res.string.life_video)
-            }
-
-            LIFE + 24 -> {
-                getString(Res.string.life_paint)
-            }
-
-            LIFE + 25 -> {
-                getString(Res.string.life_hammer)
-            }
-
-            HEALTH + 1 -> {
-                getString(Res.string.health_doctor2)
-            }
-
-            HEALTH + 2 -> {
-                getString(Res.string.health_doctor)
-            }
-
-            HEALTH + 3 -> {
-                getString(Res.string.health_sick)
-            }
-
-            HEALTH + 4 -> {
-                getString(Res.string.health_pill)
-            }
-
-            HEALTH + 5 -> {
-                getString(Res.string.health_health)
-            }
-
-            HEALTH + 6 -> {
-                getString(Res.string.health_tooth)
-            }
-
-            HEALTH + 7 -> {
-                getString(Res.string.health_help)
-            }
-
-            HEALTH + 8 -> {
-                getString(Res.string.health_hospital)
-            }
-
-            HEALTH + 9 -> {
-                getString(Res.string.health_hospital2)
-            }
-
-            HEALTH + 10 -> {
-                getString(Res.string.health_massage)
-            }
-
-            SPORTS + 1 -> {
-                getString(Res.string.sports_sports)
-            }
-
-            SPORTS + 2 -> {
-                getString(Res.string.sports_boxing)
-            }
-
-            SPORTS + 3 -> {
-                getString(Res.string.sports_basketball)
-            }
-
-            SPORTS + 4 -> {
-                getString(Res.string.sports_baseball)
-            }
-
-            SPORTS + 5 -> {
-                getString(Res.string.sports_gym)
-            }
-
-            SPORTS + 6 -> {
-                getString(Res.string.sports_8ball)
-            }
-
-            SPORTS + 7 -> {
-                getString(Res.string.sports_tennis)
-            }
-
-            SPORTS + 8 -> {
-                getString(Res.string.sports_usa_football)
-            }
-
-            SPORTS + 9 -> {
-                getString(Res.string.sports_football)
-            }
-
-            SPORTS + 10 -> {
-                getString(Res.string.sports_yoga)
-            }
-
-            SPORTS + 11 -> {
-                getString(Res.string.sports_volley)
-            }
-
-            SPORTS + 12 -> {
-                getString(Res.string.sports_golf)
-            }
-
-            SPORTS + 13 -> {
-                getString(Res.string.sports_pingpong)
-            }
-
-            SPORTS + 14 -> {
-                getString(Res.string.sports_skiing)
-            }
-
-            SPORTS + 15 -> {
-                getString(Res.string.sports_bowling)
-            }
-
-            SPORTS + 16 -> {
-                getString(Res.string.sports_swim)
-            }
-
-            SPORTS + 17 -> {
-                getString(Res.string.sports_camp)
-            }
-
-            WEAR + 1 -> {
-                getString(Res.string.wear_shirts)
-            }
-
-            WEAR + 2 -> {
-                getString(Res.string.wear_shorts)
-            }
-
-            WEAR + 3 -> {
-                getString(Res.string.wear_dress)
-            }
-
-            WEAR + 4 -> {
-                getString(Res.string.wear_skirt)
-            }
-
-            WEAR + 5 -> {
-                getString(Res.string.wear_shoes)
-            }
-
-            WEAR + 6 -> {
-                getString(Res.string.wear_socks)
-            }
-
-            WEAR + 7 -> {
-                getString(Res.string.wear_trousers)
-            }
-
-            WEAR + 8 -> {
-                getString(Res.string.wear_cap)
-            }
-
-            WEAR + 9 -> {
-                getString(Res.string.wear_hat)
-            }
-
-            WEAR + 10 -> {
-                getString(Res.string.wear_baby)
-            }
-
-            WEAR + 11 -> {
-                getString(Res.string.wear_bag)
-            }
-
-            WEAR + 12 -> {
-                getString(Res.string.wear_bag2)
-            }
-
-            WEAR + 13 -> {
-                getString(Res.string.wear_bag3)
-            }
-
-            SHOPPING + 1 -> {
-                getString(Res.string.shopping_shopping)
-            }
-
-            SHOPPING + 2 -> {
-                getString(Res.string.shopping_gift)
-            }
-
-            SHOPPING + 3 -> {
-                getString(Res.string.shopping_glasses)
-            }
-
-            SHOPPING + 4 -> {
-                getString(Res.string.shopping_flowers)
-            }
-
-            SHOPPING + 5 -> {
-                getString(Res.string.shopping_makeup)
-            }
-
-            SHOPPING + 6 -> {
-                getString(Res.string.shopping_makeup2)
-            }
-
-            SHOPPING + 7 -> {
-                getString(Res.string.shopping_makeup3)
-            }
-
-            SHOPPING + 8 -> {
-                getString(Res.string.shopping_makeup_brush)
-            }
-
-            SHOPPING + 9 -> {
-                getString(Res.string.shopping_necklace)
-            }
-
-            SHOPPING + 10 -> {
-                getString(Res.string.shopping_ring)
-            }
-
-            SHOPPING + 11 -> {
-                getString(Res.string.shopping_pc)
-            }
-
-            SHOPPING + 12 -> {
-                getString(Res.string.shopping_phone)
-            }
-
-            SHOPPING + 13 -> {
-                getString(Res.string.shopping_camera)
-            }
-
-            SHOPPING + 14 -> {
-                getString(Res.string.shopping_switch)
-            }
-
-            SHOPPING + 15 -> {
-                getString(Res.string.shopping_bag)
-            }
-
-            SHOPPING + 16 -> {
-                getString(Res.string.shopping_plant)
-            }
-
-            SHOPPING + 17 -> {
-                getString(Res.string.shopping_plant2)
-            }
-
-            OTHER + 1 -> {
-                getString(Res.string.other_save_money)
-            }
-
-            OTHER + 2 -> {
-                getString(Res.string.other_washing_machine)
-            }
-
-            OTHER + 3 -> {
-                getString(Res.string.other_bill)
-            }
-
-            OTHER + 4 -> {
-                getString(Res.string.other_book)
-            }
-
-            OTHER + 5 -> {
-                getString(Res.string.other_book2)
-            }
-
-            OTHER + 6 -> {
-                getString(Res.string.other_car_repair)
-            }
-
-            OTHER + 7 -> {
-                getString(Res.string.other_car_wash)
-            }
-
-            OTHER + 8 -> {
-                getString(Res.string.other_car_fee)
-            }
-
-            OTHER + 9 -> {
-                getString(Res.string.other_card_fee)
-            }
-
-            OTHER + 10 -> {
-                getString(Res.string.other_creditcard)
-            }
-
-            OTHER + 11 -> {
-                getString(Res.string.other_light_fee)
-            }
-
-            OTHER + 12 -> {
-                getString(Res.string.other_water_fee)
-            }
-
-            OTHER + 13 -> {
-                getString(Res.string.other_book2)
-            }
-
-            OTHER + 14 -> {
-                getString(Res.string.other_pet)
-            }
-
-            OTHER + 15 -> {
-                getString(Res.string.other_phone_fee)
-            }
-
-            OTHER + 16 -> {
-                getString(Res.string.other_bill)
-            }
-
-            OTHER + 17 -> {
-                getString(Res.string.other_music)
-            }
-
-            OTHER + 18 -> {
-                getString(Res.string.other_music2)
-            }
-
-            OTHER + 19 -> {
-                getString(Res.string.other_unknown)
-            }
-
-            OTHER + 20 -> {
-                getString(Res.string.other_video)
-            }
-
-            OTHER + 21 -> {
-                getString(Res.string.other_toys)
-            }
-
-            OTHER + 22 -> {
-                getString(Res.string.other_repair)
-            }
-
-            OTHER + 23 -> {
-                getString(Res.string.other_salary)
-            }
-
-            OTHER + 24 -> {
-                getString(Res.string.other_stock_decrease)
-            }
-
-            OTHER + 25 -> {
-                getString(Res.string.other_stock_increase)
-            }
-
-            OTHER + 26 -> {
-                getString(Res.string.other_movie_theater)
-            }
-
-            OTHER + 27 -> {
-                getString(Res.string.other_money_transfer)
-            }
-
-            OTHER + 28 -> {
-                getString(Res.string.other_money_income)
-            }
-
-            OTHER + 29 -> {
-                getString(Res.string.other_money_exchange)
-            }
-
-            OTHER + 30 -> {
-                getString(Res.string.other_massage)
-            }
-
-            OTHER + 31 -> {
-                getString(Res.string.other_cuthair)
-            }
-
-            OTHER + 32 -> {
-                getString(Res.string.other_gamble)
-            }
-
-            OTHER + 33 -> {
-                getString(Res.string.other_game)
-            }
-
-            OTHER + 34 -> {
-                getString(Res.string.other_iphone)
-            }
-
-            OTHER + 35 -> {
-                getString(Res.string.other_job)
-            }
-
-            OTHER + 36 -> {
-                getString(Res.string.other_karaoke)
-            }
-            OTHER + 37 -> { getString(Res.string.other_bitcoin) }
-            OTHER + 38 -> { getString(Res.string.other_box) }
-            OTHER + 39 -> { getString(Res.string.other_camera) }
-            OTHER + 40 -> { getString(Res.string.other_claw) }
-            OTHER + 41 -> { getString(Res.string.other_cut) }
-            OTHER + 42 -> { getString(Res.string.other_giftcard) }
-            OTHER + 43 -> { getString(Res.string.other_lesson) }
-            OTHER + 44 -> { getString(Res.string.other_lesson2) }
-            OTHER + 45 -> { getString(Res.string.other_letter) }
-            OTHER + 46 -> { getString(Res.string.other_post) }
-            OTHER + 47 -> { getString(Res.string.other_stationery) }
-            OTHER + 48 -> { getString(Res.string.other_study) }
-            SPORTS + 18 -> { getString(Res.string.sports_jumping) }
-            SPORTS + 19 -> { getString(Res.string.sports_paragliding) }
-            LIFE + 26 -> { getString(Res.string.life_shampoo) }
-            LIFE + 27 -> { getString(Res.string.life_shampoo2) }
-            LIFE + 28 -> { getString(Res.string.life_furniture) }
-            LIFE + 29 -> { getString(Res.string.life_makeup4) }
-            LIFE + 30 -> { getString(Res.string.life_bath) }
-            LIFE + 31 -> { getString(Res.string.life_tube) }
-            LIFE + 32 -> { getString(Res.string.life_tube2) }
-            FOOD + 22 -> { getString(Res.string.food_boxlunch) }
-            FOOD + 23 -> { getString(Res.string.food_boxlunch2) }
-            FOOD + 24 -> { getString(Res.string.food_delivery) }
-            FOOD + 25 -> { getString(Res.string.food_dog) }
-            FOOD + 26 -> { getString(Res.string.food_foodset) }
-            FOOD + 27 -> { getString(Res.string.food_meal) }
-            FOOD + 28 -> { getString(Res.string.food_meal2) }
-            FOOD + 29 -> { getString(Res.string.food_sauce) }
-            FOOD + 30 -> { getString(Res.string.food_streetfood) }
-            FOOD + 31 -> { getString(Res.string.food_water) }
-            HEALTH + 11 -> { getString(Res.string.health_calendar) }
-            HEALTH + 12 -> { getString(Res.string.health_card) }
-            else -> {
-                "?"
-            }
-        }
+        val res = categoryStringResMap[id] ?: return "?"
+        return getString(res)
     }
-
-
 
     fun getColorByTypeId(id: Long): Color {
         return Color(

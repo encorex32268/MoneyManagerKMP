@@ -1,23 +1,25 @@
 package core.presentation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+@Immutable
 sealed interface UiText {
-    data class DynamicString(val value: String): UiText
-    class StringResourceId(
+    data class DynamicString(val value: String) : UiText
+    data class StringResourceId(
         val id: StringResource,
-        val args: Array<Any> = arrayOf()
-    ): UiText
+        val args: List<Any> = emptyList()
+    ) : UiText
 
     @Composable
     fun asString(): String {
-        return when(this){
-            is DynamicString    -> value
+        return when (this) {
+            is DynamicString -> value
             is StringResourceId -> stringResource(
                 resource = id,
-                formatArgs = args
+                formatArgs = args.toTypedArray()
             )
         }
     }

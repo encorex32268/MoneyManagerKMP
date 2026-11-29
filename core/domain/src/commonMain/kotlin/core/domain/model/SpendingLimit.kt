@@ -1,6 +1,6 @@
 package core.domain.model
 
-import UUID
+import core.domain.util.UUID
 import kotlinx.serialization.Serializable
 
 /**
