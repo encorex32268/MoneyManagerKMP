@@ -27,8 +27,10 @@ composeApp/debug/
 
 # AI / spec tooling & local screenshots
 openspec/
-.agents/
-AGENTS.md
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/kmp-*/
 screenshots_ai/
 
 # Signing keys & certificates
