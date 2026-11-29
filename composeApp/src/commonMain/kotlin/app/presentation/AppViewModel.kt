@@ -26,7 +26,7 @@ class AppViewModel(
     fun onAction(event: AppAction) {
         when (event) {
             AppAction.DarkLightChange -> {
-                val targetMode = !state.value.isDarkMode
+                val targetMode = !(state.value.isDarkMode ?: false)
                 viewModelScope.launch {
                     keySettings.setDarkLightMode(isDark = targetMode)
                 }

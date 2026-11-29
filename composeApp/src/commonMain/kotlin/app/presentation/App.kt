@@ -1,14 +1,14 @@
-@file:OptIn(KoinExperimentalAPI::class, ExperimentalMaterial3WindowSizeClassApi::class,
-    ExperimentalMaterial3WindowSizeClassApi::class
-)
+@file:OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 
 package app.presentation
 
+import core.ui.AppTheme
+import core.ui.LocalDarkLightMode
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -44,7 +45,6 @@ import feature.home.presentation.navigation.HomeRoutes
 import feature.home.presentation.navigation.homeGraph
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
 
 // LocalDarkLightMode moved to :core:designsystem AppTheme.kt
@@ -56,13 +56,14 @@ fun App(
 
     val viewModel = koinViewModel<AppViewModel>()
     val appState by viewModel.state.collectAsStateWithLifecycle()
-    CompositionLocalProvider( LocalDarkLightMode provides appState.isDarkMode){
+    val resolvedDarkMode = appState.isDarkMode ?: isSystemInDarkTheme()
+    CompositionLocalProvider(LocalDarkLightMode provides resolvedDarkMode) {
         val darkLightMode = LocalDarkLightMode.current
         AppTheme(
             darkTheme = darkLightMode
-        ){
-            LaunchedEffect(appState){
-                onModeChanged(appState.isDarkMode)
+        ) {
+            LaunchedEffect(resolvedDarkMode) {
+                onModeChanged(resolvedDarkMode)
             }
             val navController = rememberNavController()
             val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -81,12 +82,26 @@ fun App(
             val navigationLayoutType = windowSizeClass.calculateNavigationLayout(
                 currentRoute = currentDestination,
             )
+            val onTabSelected: (Int, String) -> Unit = { index, route ->
+                if (itemSelectedIndex != index) {
+                    itemSelectedIndex = index
+                    navController.navigate(
+                        route = route,
+                        navOptions = navOptions {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    )
+                }
+            }
             Scaffold(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(color = MaterialTheme.colorScheme.background)
-                    .systemBarsPadding()
-                    .navigationBarsPadding(),
+                    .systemBarsPadding(),
                 containerColor = MaterialTheme.colorScheme.background,
                 bottomBar = {
                     if (
@@ -95,34 +110,7 @@ fun App(
                         )       {
                         AppNavigationBottom(
                             itemSelectedIndex = itemSelectedIndex,
-                            onBarItemClick = { index , name ->
-                                if(itemSelectedIndex != index){
-                                    itemSelectedIndex = index
-                                    navController.navigate(
-                                        route = name,
-                                        navOptions = when(name){
-                                            HomeRoutes.HOME -> {
-                                                navOptions {
-                                                    popUpTo(navController.graph.startDestinationRoute?: HomeRoutes.HOME) {
-                                                        inclusive = true
-                                                    }
-                                                    launchSingleTop = true
-                                                }
-                                            }
-                                            else -> {
-                                                navOptions {
-                                                    popUpTo(HomeRoutes.HOME) {
-                                                        inclusive = false
-                                                    }
-                                                    launchSingleTop = true
-                                                }
-                                            }
-                                        }
-
-                                    )
-                                }
-
-                            }
+                            onBarItemClick = onTabSelected,
                         )
                     }
                 }
@@ -138,32 +126,7 @@ fun App(
                         Row {
                             AppNavigationRail(
                                 itemSelectedIndex = itemSelectedIndex,
-                                onBarItemClick = { index, name ->
-                                    if(itemSelectedIndex != index){
-                                        itemSelectedIndex = index
-                                        navController.navigate(
-                                            route = name,
-                                            navOptions = when(name){
-                                                HomeRoutes.HOME -> {
-                                                    navOptions {
-                                                        popUpTo(navController.graph.startDestinationRoute?: HomeRoutes.HOME) {
-                                                            inclusive = true
-                                                        }
-                                                        launchSingleTop = true
-                                                    }
-                                                }
-                                                else -> {
-                                                    navOptions {
-                                                        popUpTo(HomeRoutes.HOME) {
-                                                            inclusive = false
-                                                        }
-                                                        launchSingleTop = true
-                                                    }
-                                                }
-                                            }
-                                        )
-                                    }
-                                }
+                                onBarItemClick = onTabSelected,
                             )
                             VerticalDivider(
                                 modifier = Modifier.fillMaxHeight()
